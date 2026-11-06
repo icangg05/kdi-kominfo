@@ -12,6 +12,7 @@ use App\Models\Pegawai;
 use App\Models\ProfilDinas;
 use App\Models\Video;
 use App\Models\Visitor;
+use App\Support\Konten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -49,6 +50,8 @@ class SitusPublikTest extends TestCase
       'layanan tte' => ['/layanan/pengajuan-tte'],
       'layanan 112' => ['/layanan/telpon-darurat-112'],
       'cek pengajuan' => ['/layanan/cek-pengajuan'],
+      'pemdi' => ['/pemdi'],
+      'indikator pemdi' => ['/pemdi/tingkat-kematangan-tata-kelola-data'],
     ];
   }
 
@@ -58,7 +61,7 @@ class SitusPublikTest extends TestCase
     $this->get($jalur)
       ->assertOk()
       ->assertSee('Lambang Kota Kendari')
-      ->assertSee('/img/komdigi-putih.webp');
+      ->assertSee('/img/komdigi-warna.webp');
   }
 
   public function test_tautan_halaman_situs_berpindah_lewat_wire_navigate(): void
@@ -87,14 +90,15 @@ class SitusPublikTest extends TestCase
     $this->get('/dokumen')->assertDontSee('Kosong Dokumen')->assertSee(Dokumen::first()->kategori->nama);
   }
 
-  public function test_survei_mengikuti_saklar_pengaturan(): void
+  public function test_survei_memakai_tautan_tetap_dari_kode(): void
   {
-    $this->get('/')->assertSee('dialog-survei');
+    $this->get('/')
+      ->assertSee('dialog-survei')
+      ->assertSee('data-src="' . e(Konten::SURVEI) . '"', false)
+      ->assertSee('jenis_layanan=Diskominfo');
 
-    $baris = ProfilDinas::where('jenis', 'pengaturan')->first();
-    $baris->update(['konten' => collect($baris->konten)->map(fn ($p) => $p['id'] === 'survei_aktif' ? [...$p, 'value' => false] : $p)->all()]);
-
-    $this->get('/')->assertDontSee('dialog-survei');
+    // Tautan tidak lagi diatur di Pengaturan Situs.
+    $this->actingAs(\App\Models\User::first())->get('/admin/pengaturan')->assertOk()->assertDontSee('Tautan survei');
   }
 
   public function test_struktur_organisasi_digambar_sebagai_bagan(): void
@@ -103,6 +107,30 @@ class SitusPublikTest extends TestCase
       ->assertOk()
       ->assertSee('class="bagan"', false)
       ->assertSee('Kepala Dinas');
+  }
+
+  public function test_bagan_menampilkan_foto_pejabat_atau_ikon_bila_belum_berfoto(): void
+  {
+    Storage::fake('public');
+    Storage::disk('public')->put('pegawai/kadis.webp', 'foto');
+    [$berfoto, $tanpaFoto] = Pegawai::take(2)->get();
+    $berfoto->update(['foto' => 'pegawai/kadis.webp']);
+    $tanpaFoto->update(['foto' => null]);
+
+    $bagan = ProfilDinas::konten('bagan-organisasi');
+    $bagan['pegawai_id'] = $berfoto->id;
+    $bagan['anak'][0]['pegawai_id'] = $tanpaFoto->id;
+    ProfilDinas::where('jenis', 'bagan-organisasi')->first()->update(['konten' => $bagan]);
+
+    $this->get('/profil-dinas/struktur-organisasi')
+      ->assertOk()
+      // Foto bisa diperbesar: wadah bagan [data-perbesar] dan dialog gambarnya ada.
+      ->assertSee('data-perbesar', false)
+      ->assertSee('id="dialog-gambar"', false)
+      ->assertSee('<img src="/storage/pegawai/kadis.webp" alt="Foto ' . e($berfoto->nama) . '"', false)
+      // Belum berfoto: ikon orang di tempat foto, tanpa <img>.
+      ->assertDontSee('alt="Foto ' . e($tanpaFoto->nama) . '"', false)
+      ->assertSeeInOrder(['class="kotak tengah berfoto"', 'class="foto"', '<svg', e($tanpaFoto->nama)], false);
   }
 
   public function test_pejabat_bagan_diambil_dari_data_pegawai(): void
@@ -162,7 +190,9 @@ class SitusPublikTest extends TestCase
       $respons->assertSee('/berita/' . rawurlencode($slug), false);
     }
 
-    $respons->assertSee('/layanan/email-dinas')->assertDontSee('/layanan/cek-pengajuan');
+    $respons->assertSee('/layanan/email-dinas')->assertDontSee('/layanan/cek-pengajuan')
+      ->assertSee('/pemdi</loc>', false)
+      ->assertSee('/pemdi/tingkat-kematangan-tata-kelola-pemerintah-digital</loc>', false);
   }
 
   public function test_robots_menunjuk_sitemap(): void
@@ -261,7 +291,8 @@ class SitusPublikTest extends TestCase
   {
     ProfilDinas::where('jenis', 'pengaturan')->delete();
 
-    $this->get('/')->assertOk()->assertDontSee('dialog-survei');
+    // Survei tidak bergantung pada baris pengaturan.
+    $this->get('/')->assertOk()->assertSee('dialog-survei');
   }
 
   public function test_rincian_dokumen_menyertakan_tanggal_dan_ukuran_berkas(): void
@@ -344,13 +375,18 @@ class SitusPublikTest extends TestCase
     $this->assertSame(0, Visitor::count());
   }
 
-  public function test_situs_selalu_terang_tanpa_tombol_mode_gelap(): void
+  public function test_mode_gelap_lewat_tombol_dan_bawaannya_terang(): void
   {
     $this->get('/')
       ->assertOk()
+      // Tanpa pilihan: terang, juga di perangkat bermode gelap, dan penggelapan otomatis peramban ditolak.
       ->assertSee('<meta name="color-scheme" content="only light" />', false)
-      ->assertDontSee('data-tombol-tema', false)
-      ->assertDontSee('Mode gelap');
+      ->assertDontSee('prefers-color-scheme', false)
+      ->assertDontSee('data-tema="gelap"', false)
+      // Gelap hanya bila dipilih lewat tombol (bilah informasi dan nav melekat).
+      ->assertSee("localStorage.getItem('tema') === 'gelap'", false)
+      ->assertSee('data-tombol-tema', false)
+      ->assertSee('Mode gelap');
   }
 
   public function test_layar_pembuka_hanya_di_beranda(): void

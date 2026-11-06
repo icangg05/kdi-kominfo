@@ -4,6 +4,8 @@ use App\Http\Middleware\VisitorMiddleware;
 use App\Livewire;
 use App\Models\Berita;
 use App\Models\Dokumen;
+use App\Models\PemdiBerkas;
+use App\Models\PemdiIndikator;
 use App\Support\Konten;
 use App\Support\Situs;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +23,9 @@ Route::middleware(VisitorMiddleware::class)->group(function () {
   Route::get('/berita/{slug}', Livewire\Berita\Rincian::class)->name('berita.rincian');
 
   Route::get('/dokumen', Livewire\Dokumen\Daftar::class)->name('dokumen');
+
+  Route::get('/pemdi', Livewire\Pemdi\Indeks::class)->name('pemdi');
+  Route::get('/pemdi/{slug}', Livewire\Pemdi\Rincian::class)->name('pemdi.rincian');
 
   Route::get('/galeri', Livewire\Galeri\Foto::class)->name('galeri');
   Route::get('/galeri/video', Livewire\Galeri\Video::class)->name('galeri.video');
@@ -51,6 +56,26 @@ Route::get('/download/{dokumen:slug}', function (Dokumen $dokumen) {
   return Storage::disk('public')->download($dokumen->file, $nama);
 })->name('download');
 
+// Berkas PEMDI (disk privat, format bebas) hanya keluar lewat dua alamat ini. Unduhan selalu attachment dengan nama
+// dari judulnya; /lihat menampilkan gambar, PDF, dan video di peramban (file() melayani Range, jadi video bisa
+// digeser) dan menolak jenis lain, supaya HTML/SVG kiriman tidak pernah dijalankan peramban di origin situs.
+Route::get('/pemdi/{indikator:slug}/berkas/{berkas}/{lihat?}', function (PemdiIndikator $indikator, PemdiBerkas $berkas, ?string $lihat = null) {
+  abort_unless($berkas->pemdi_indikator_id === $indikator->id && Storage::disk(PemdiBerkas::DISK)->exists($berkas->file), 404);
+
+  if (! $lihat) {
+    return Storage::disk(PemdiBerkas::DISK)->download($berkas->file, $berkas->namaUnduhan());
+  }
+
+  abort_unless($berkas->bisaDilihat(), 404);
+
+  return response()->file(Storage::disk(PemdiBerkas::DISK)->path($berkas->file), [
+    'Content-Disposition' => 'inline; filename="' . $berkas->namaUnduhan() . '"',
+    'X-Content-Type-Options' => 'nosniff',
+    // Alamatnya membawa ?v= yang berganti bila berkas diganti (PemdiBerkas::urlLihat).
+    'Cache-Control' => 'public, max-age=31536000, immutable',
+  ]);
+})->whereIn('lihat', ['lihat'])->name('pemdi.berkas');
+
 Route::get('/sitemap.xml', function () {
   $asal = Situs::asal();
   $statis = collect(Konten::MENU_UTAMA)
@@ -60,6 +85,7 @@ Route::get('/sitemap.xml', function () {
     ->unique();
 
   $entri = $statis->map(fn ($p) => '<url><loc>' . e($asal . $p) . '</loc></url>')
+    ->concat(PemdiIndikator::orderBy('nomor')->pluck('slug')->map(fn ($slug) => '<url><loc>' . e($asal . '/pemdi/' . rawurlencode($slug)) . '</loc></url>'))
     ->concat(Berita::latest('tanggal')->get(['slug', 'updated_at'])->map(fn (Berita $b) => '<url><loc>' . e($asal . '/berita/' . rawurlencode($b->slug)) . '</loc>'
       . ($b->updated_at ? '<lastmod>' . $b->updated_at->toAtomString() . '</lastmod>' : '') . '</url>'));
 

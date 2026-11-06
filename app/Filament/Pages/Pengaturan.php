@@ -31,7 +31,7 @@ class Pengaturan extends Page
     protected static ?string $navigationLabel = 'Pengaturan Situs';
 
     /** Urutan kunci di dalam kolom `konten` milik baris `pengaturan`. */
-    private const KUNCI = ['telp', 'email', 'alamat', 'fb', 'ig', 'tt', 'yt', 'survei_aktif', 'survei_url', 'telegram_aktif', 'telegram_token', 'telegram_chat_id'];
+    private const KUNCI = ['telp', 'email', 'alamat', 'fb', 'ig', 'tt', 'yt', 'telegram_aktif', 'telegram_token', 'telegram_chat_id'];
 
     public ?array $data = [];
 
@@ -72,18 +72,6 @@ class Pengaturan extends Page
                         TextInput::make('ig')->label('Instagram')->placeholder('https://instagram.com/namaakun')->url()->prefixIcon(Heroicon::OutlinedLink),
                         TextInput::make('tt')->label('TikTok')->placeholder('https://tiktok.com/@namaakun')->url()->prefixIcon(Heroicon::OutlinedLink),
                         TextInput::make('yt')->label('YouTube')->placeholder('https://youtube.com/@namakanal')->url()->prefixIcon(Heroicon::OutlinedLink),
-                    ]),
-                    Tab::make('Survei Kepuasan')->schema([
-                        Text::make('Tombol "Survei Kepuasan" di situs membuka tautan ini dalam jendela di atas halaman.'),
-                        Toggle::make('survei_aktif')
-                            ->label('Tampilkan tombol Survei Kepuasan')
-                            ->live(),
-                        TextInput::make('survei_url')
-                            ->label('Tautan survei')
-                            ->placeholder('https://surveidigital.spbe.go.id/embed/survey/...')
-                            ->url()
-                            ->required(fn (Get $get): bool => (bool) $get('survei_aktif'))
-                            ->prefixIcon(Heroicon::OutlinedLink),
                     ]),
                     Tab::make('Notifikasi Telegram')->columns(2)->schema([
                         Text::make('Setiap pengajuan layanan baru diberitahukan ke chat, grup, atau channel Telegram ini. Buat bot lewat @BotFather, lalu tambahkan bot itu sebagai admin channel (atau anggota grup) yang boleh mengirim pesan.')->columnSpanFull(),

@@ -36,8 +36,8 @@ Diskominfo adalah penyelenggara infrastruktur digital Pemkot Kendari, bukan seka
 
 Fungsi yang harus tetap ada, apa pun bentuk implementasinya:
 
-- **Publik:** Beranda; Profil Dinas (Tentang Kami, Tupoksi, Profil Pimpinan, Profil Pegawai, Struktur Organisasi); Berita (indeks, pencarian, detail per slug, kategori); Dokumen (unduhan dengan penghitung `total_unduhan`); Galeri; empat halaman Layanan (Subdomain & Hosting, Pembuatan Email Dinas, Pengajuan TTE, Layanan Telpon Darurat 112).
-- **Admin:** login dan pengelolaan penuh atas berita, kategori berita, dokumen, kategori dokumen, galeri, pegawai, jabatan, profil pimpinan, seluruh bagian profil dinas, serta pengaturan kontak dan tautan sosial media.
+- **Publik:** Beranda; Profil Dinas (Tentang Kami, Tupoksi, Profil Pimpinan, Profil Pegawai, Struktur Organisasi); Berita (indeks, pencarian, detail per slug, kategori); Dokumen (unduhan dengan penghitung `total_unduhan`); Galeri; empat halaman Layanan (Subdomain & Hosting, Pembuatan Email Dinas, Pengajuan TTE, Layanan Telpon Darurat 112); PEMDI (penjelasan, tabel aspek, indikator, dan bobot Indeks PEMDI, serta berkas pendukung per indikator).
+- **Admin:** login dan pengelolaan penuh atas berita, kategori berita, dokumen, kategori dokumen, galeri, aspek dan indikator PEMDI beserta berkasnya, pegawai, jabatan, profil pimpinan, seluruh bagian profil dinas, serta pengaturan kontak dan tautan sosial media.
 - **Penghitung pengunjung** publik (`VisitorMiddleware`, tabel `visitors`).
 
 **Arsitektur (per 2026-10-26).**

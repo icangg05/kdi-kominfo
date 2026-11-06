@@ -1,4 +1,5 @@
 @use('App\Models\PengajuanLayanan')
+@use('App\Support\Situs')
 @php
   $domain = $layanan === 'subdomain-hosting';
   $langkah = [
@@ -30,12 +31,20 @@
           @endforeach
         </ol>
 
-        <a href="/layanan/cek-pengajuan" wire:navigate class="group mt-8 inline-flex items-center gap-2.5 text-sm font-semibold">
-          <span class="flex size-7 items-center justify-center rounded border border-white/40 transition group-hover:bg-white group-hover:text-biru-900">
-            <x-situs.ikon nama="cari" class="size-3.5" />
-          </span>
-          Sudah mengajukan? Cek status
-        </a>
+        <div class="mt-8 flex flex-col items-start gap-3">
+          <a href="/layanan/cek-pengajuan" wire:navigate class="group inline-flex items-center gap-2.5 text-sm font-semibold">
+            <span class="flex size-7 items-center justify-center rounded border border-white/40 transition group-hover:bg-white group-hover:text-biru-900">
+              <x-situs.ikon nama="cari" class="size-3.5" />
+            </span>
+            Sudah mengajukan? Cek status
+          </a>
+          <button type="button" data-bagikan="{{ Situs::asal() }}/layanan/{{ $layanan }}#ajukan" data-judul="Formulir Pengajuan {{ $jenis['label'] }}" class="group inline-flex items-center gap-2.5 text-sm font-semibold">
+            <span class="flex size-7 items-center justify-center rounded border border-white/40 transition group-hover:bg-white group-hover:text-biru-900">
+              <x-situs.ikon nama="bagikan" class="size-3.5" />
+            </span>
+            <span data-label aria-live="polite">Bagikan formulir ini</span>
+          </button>
+        </div>
       </div>
 
       <div class="p-6 sm:p-8 lg:p-10">
@@ -66,7 +75,7 @@
             </div>
 
             <div class="mt-7 flex flex-wrap gap-3">
-              <a href="/layanan/cek-pengajuan?nomor={{ urlencode($terkirim) }}" wire:navigate class="inline-flex items-center gap-2 rounded bg-biru-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-biru-700">
+              <a href="/layanan/cek-pengajuan" wire:navigate class="inline-flex items-center gap-2 rounded bg-biru-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-biru-700">
                 <x-situs.ikon nama="cari" class="size-4" />
                 Cek status pengajuan
               </a>

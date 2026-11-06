@@ -8,6 +8,9 @@ namespace App\Support;
  */
 final class Konten
 {
+  /** Survei Kepuasan Masyarakat (SPBE) untuk layanan Diskominfo; dibuka tombol "Survei Kepuasan" di header dalam dialog. */
+  public const SURVEI = 'https://surveidigital.spbe.go.id/embed/survey/eyJzdXJ2ZXlfaWQiOjIsInNlcnZpY2VfaWQiOjEwODgsImhvc3QiOiJodHRwczovL2Rpc2tvbWluZm8ua2VuZGFyaWtvdGEuZ28uaWQvIiwia2V5IjoiV0lpOG01bjYifQ==/embed/view/?jenis_layanan=Diskominfo';
+
   public const MENU_UTAMA = [
     ['label' => 'Beranda', 'href' => '/'],
     [
@@ -42,6 +45,7 @@ final class Konten
       ],
     ],
     ['label' => 'Dokumen', 'href' => '/dokumen'],
+    ['label' => 'PEMDI', 'href' => '/pemdi'],
   ];
 
   public const TAUTAN_FOOTER = [
@@ -72,6 +76,42 @@ final class Konten
         ['label' => 'Galeri Foto', 'href' => '/galeri'],
         ['label' => 'Galeri Video', 'href' => '/galeri/video'],
         ['label' => 'Dokumen', 'href' => '/dokumen'],
+        ['label' => 'PEMDI', 'href' => '/pemdi'],
+      ],
+    ],
+  ];
+
+  /**
+   * Penjelasan di halaman /pemdi. Aspek, indikator, bobot, dan berkasnya ada di basis data (admin › PEMDI);
+   * `rujukan` dan `tahun` ikut tampil di kartu ringkasan.
+   */
+  public const PEMDI = [
+    'rujukan' => 'PermenPANRB Nomor 8 Tahun 2026',
+    'tahun' => 2026,
+    'paragraf' => [
+      'Pemerintahan Digital (PEMDI) merupakan fase baru transformasi digital birokrasi Indonesia yang merevolusi Sistem Pemerintahan Berbasis Elektronik (SPBE) menjadi ekosistem pelayanan publik yang terintegrasi dan berorientasi penuh pada kebutuhan masyarakat (citizen-centric).',
+      'Diatur dalam PermenPANRB Nomor 8 Tahun 2026, kebijakan PEMDI mengubah tolok ukur keberhasilan pemerintah: dari yang sebelumnya berfokus pada kuantitas aplikasi atau kematangan infrastruktur, kini bergeser ke dampak nyata dan kepuasan masyarakat sebagai pengguna layanan.',
+    ],
+    'poin' => [
+      [
+        'ikon' => 'tautan',
+        'judul' => 'Fokus Integrasi & Rasionalisasi Aplikasi',
+        'isi' => 'Pemerintah menghentikan pembuatan aplikasi baru yang terfragmentasi. Sebaliknya, puluhan ribu aplikasi instansi yang ada dipetakan dan dirasionalisasi untuk digabung ke dalam satu portal layanan digital pemerintah yang terpadu (seamless).',
+      ],
+      [
+        'ikon' => 'centang-lingkar',
+        'judul' => '7 Aspek Penilaian Utama',
+        'isi' => 'Pengukuran kematangan instansi kini dinilai melalui Indeks PEMDI yang mencakup 7 pilar, yaitu Tata Kelola & Manajemen, Penyelenggara (SDM), Tata Kelola Data, Keamanan Siber & Perlindungan Data Pribadi, Teknologi Digital, Keterpaduan Layanan, serta Kepuasan Pengguna.',
+      ],
+      [
+        'ikon' => 'server',
+        'judul' => 'Pengambilan Kebijakan Berbasis Data (Data-Driven Policy)',
+        'isi' => 'Mengedepankan interoperabilitas (berbagi pakai) data antar-instansi agar keputusan dan kebijakan publik yang diambil pimpinan daerah atau pusat menjadi lebih akurat dan transparan.',
+      ],
+      [
+        'ikon' => 'kalender',
+        'judul' => 'Evaluasi Kinerja Nasional',
+        'isi' => 'Sepanjang pertengahan hingga akhir tahun 2026, Kementerian PANRB bersama perguruan tinggi (asesor eksternal) melakukan evaluasi berkala terhadap 645 instansi pusat dan pemerintah daerah melalui tahapan Penilaian Mandiri, Dokumen, Interviu, hingga Visitasi lapangan.',
       ],
     ],
   ];

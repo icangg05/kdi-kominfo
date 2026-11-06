@@ -1,10 +1,9 @@
 {{--
   Bilah informasi, bilah identitas (logo, pencarian, 112), dan navigasi utama desktop.
-  `survei`: tautan survei kepuasan, null bila dimatikan di Pengaturan Situs admin.
   `admin`: pengunjung sedang login di panel admin, jadi tampilkan pintasan ke /admin.
   Tautan memakai wire:navigate.hover: halaman tujuan sudah diambil saat kursor berhenti di atas tautan, jadi klik terasa instan.
 --}}
-@props(['telp' => null, 'email' => null, 'survei' => null, 'admin' => false])
+@props(['telp' => null, 'email' => null, 'admin' => false])
 @use('App\Support\Konten')
 @use('App\Support\Situs')
 @use('App\Support\WaktuWita')
@@ -38,6 +37,16 @@
           {{ $email }}
         </a>
       @endif
+      <button
+        type="button"
+        class="-mr-2 flex h-9 items-center gap-2 rounded px-3 transition hover:bg-white/10 hover:text-white sm:px-2"
+        data-tombol-tema
+      >
+        <x-situs.ikon nama="bulan" class="size-4 dark:hidden" />
+        <x-situs.ikon nama="matahari" class="hidden size-4 dark:block" />
+        <!-- Label menyebut aksi berikutnya; di ponsel hanya ikon, label tetap terbaca pembaca layar. -->
+        <span class="sr-only sm:not-sr-only"><span class="dark:hidden">Mode gelap</span><span class="hidden dark:inline">Mode terang</span></span>
+      </button>
     </div>
   </div>
 </div>
@@ -65,16 +74,14 @@
     </form>
 
     <div class="ml-auto flex items-center gap-2">
-      @if ($survei)
-        <button
-          type="button"
-          class="hidden items-center gap-2 rounded border border-white/25 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 active:translate-y-px sm:flex"
-          data-buka-survei
-        >
-          <x-situs.ikon nama="obrolan" class="size-4" />
-          Survei Kepuasan
-        </button>
-      @endif
+      <button
+        type="button"
+        class="hidden items-center gap-2 rounded border border-white/25 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 active:translate-y-px sm:flex"
+        data-buka-survei
+      >
+        <x-situs.ikon nama="obrolan" class="size-4" />
+        Survei Kepuasan
+      </button>
       <a
         href="tel:112"
         class="flex items-center gap-2 rounded bg-darurat px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b8241a] active:translate-y-px"
@@ -111,12 +118,10 @@
             <x-situs.ikon nama="cari" class="size-5" />
           </button>
         </form>
-        @if ($survei)
-          <button type="button" class="flex w-full items-center gap-2 rounded border border-white/25 px-3 py-2.5 text-sm font-semibold hover:bg-white/10" data-buka-survei>
-            <x-situs.ikon nama="obrolan" class="size-4" />
-            Survei Kepuasan
-          </button>
-        @endif
+        <button type="button" class="flex w-full items-center gap-2 rounded border border-white/25 px-3 py-2.5 text-sm font-semibold hover:bg-white/10" data-buka-survei>
+          <x-situs.ikon nama="obrolan" class="size-4" />
+          Survei Kepuasan
+        </button>
         <ul class="space-y-1">
           @foreach (Konten::MENU_UTAMA as $item)
             <li>
@@ -193,38 +198,49 @@
         @endisset
       </div>
     @endforeach
-    @if ($admin)
-      <div class="ml-auto flex items-center pl-4">
+    <div class="ml-auto flex items-center pl-4">
+      @if ($admin)
         <a href="/admin" class="flex items-center gap-2 text-[13px] font-semibold tracking-wide text-biru-600 uppercase transition-colors hover:text-biru-800 dark:text-biru-300 dark:hover:text-white">
           <x-situs.ikon nama="orang" class="size-4" />
           Halaman Admin
         </a>
-      </div>
-    @endif
+      @endif
+      <!-- Hanya saat melekat: tombol tema di bilah informasi sudah tergulir keluar layar. `invisible` mengeluarkannya dari urutan Tab. -->
+      <button
+        type="button"
+        @class([
+          'invisible flex size-9 max-w-0 items-center justify-center overflow-hidden rounded text-biru-950 opacity-0 transition-all duration-300 hover:bg-langit hover:text-biru-600 dark:text-biru-100 dark:hover:bg-white/10 dark:hover:text-white group-data-melekat/nav:visible group-data-melekat/nav:max-w-9 group-data-melekat/nav:opacity-100',
+          'group-data-melekat/nav:ml-3' => $admin,
+        ])
+        data-tombol-tema
+      >
+        <x-situs.ikon nama="bulan" class="size-4.5 shrink-0 dark:hidden" />
+        <x-situs.ikon nama="matahari" class="hidden size-4.5 shrink-0 dark:block" />
+        <span class="sr-only"><span class="dark:hidden">Mode gelap</span><span class="hidden dark:inline">Mode terang</span></span>
+      </button>
+    </div>
   </div>
 </nav>
 
 <!-- m-auto wajib: preflight Tailwind menghapus margin bawaan yang memusatkan <dialog>. -->
-@if ($survei)
-  <dialog
-    id="dialog-survei"
-    aria-labelledby="judul-survei"
-    class="dialog-halus m-auto h-[min(52rem,calc(100dvh-2rem))] max-h-none w-[min(56rem,calc(100%-2rem))] max-w-none rounded bg-white p-0 text-teks shadow-[0_24px_48px_-28px_rgba(7,31,61,0.7)] dark:bg-malam-kartu"
-  >
-    <div class="flex h-full flex-col">
-      <div class="flex items-center gap-3 border-b border-garis py-2 pr-2 pl-4">
-        <h2 id="judul-survei" class="text-sm font-bold tracking-wide text-biru-950 uppercase dark:text-white">Survei Kepuasan Masyarakat</h2>
-        <a href="{{ $survei }}" target="_blank" rel="noopener" class="ml-auto hidden items-center gap-1.5 text-sm font-semibold text-biru-600 hover:underline sm:flex dark:text-biru-300">
-          <x-situs.ikon nama="tautan" class="size-4" />
-          Buka di tab baru
-        </a>
-        <form method="dialog" class="ml-auto sm:ml-0">
-          <button class="flex size-10 items-center justify-center rounded transition hover:bg-langit" aria-label="Tutup survei">
-            <x-situs.ikon nama="silang" class="size-5" />
-          </button>
-        </form>
-      </div>
-      <iframe data-src="{{ $survei }}" title="Survei Kepuasan Masyarakat" class="min-h-0 w-full flex-1 bg-white"></iframe>
+<dialog
+  id="dialog-survei"
+  aria-labelledby="judul-survei"
+  class="dialog-halus m-auto h-[min(52rem,calc(100dvh-2rem))] max-h-none w-[min(56rem,calc(100%-2rem))] max-w-none rounded bg-white p-0 text-teks shadow-[0_24px_48px_-28px_rgba(7,31,61,0.7)] dark:bg-malam-kartu"
+>
+  <div class="flex h-full flex-col">
+    <div class="flex items-center gap-3 border-b border-garis py-2 pr-2 pl-4">
+      <h2 id="judul-survei" class="text-sm font-bold tracking-wide text-biru-950 uppercase dark:text-white">Survei Kepuasan Masyarakat</h2>
+      <a href="{{ Konten::SURVEI }}" target="_blank" rel="noopener" class="ml-auto hidden items-center gap-1.5 text-sm font-semibold text-biru-600 hover:underline sm:flex dark:text-biru-300">
+        <x-situs.ikon nama="tautan" class="size-4" />
+        Buka di tab baru
+      </a>
+      <form method="dialog" class="ml-auto sm:ml-0">
+        <button class="flex size-10 items-center justify-center rounded transition hover:bg-langit" aria-label="Tutup survei">
+          <x-situs.ikon nama="silang" class="size-5" />
+        </button>
+      </form>
     </div>
-  </dialog>
-@endif
+    <iframe data-src="{{ Konten::SURVEI }}" title="Survei Kepuasan Masyarakat" class="min-h-0 w-full flex-1 bg-white"></iframe>
+  </div>
+</dialog>

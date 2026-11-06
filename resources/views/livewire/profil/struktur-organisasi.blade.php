@@ -7,8 +7,9 @@
 
   <div class="wadah py-12">
     @if ($adaBagan)
-      <!-- Bagan dengan banyak unit digulir di dalam wadahnya sendiri, halaman tidak ikut melebar. -->
-      <div class="bayangan-kartu overflow-x-auto rounded border border-garis bg-white p-4 sm:p-8 dark:bg-malam-kartu">
+      <!-- Bagan dengan banyak unit digulir di dalam wadahnya sendiri, halaman tidak ikut melebar.
+           data-perbesar: foto pejabat dibuka di dialog gambar. -->
+      <div class="bayangan-kartu overflow-x-auto rounded border border-garis bg-white p-4 sm:p-8 dark:bg-malam-kartu" data-perbesar>
         <x-situs.bagan :bagan="$bagan" />
       </div>
 
@@ -31,4 +32,6 @@
       <x-situs.kosong pesan="Bagan struktur organisasi belum diisi." />
     @endif
   </div>
+
+  <x-situs.dialog-gambar />
 </div>

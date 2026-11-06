@@ -72,7 +72,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.admin.skrip-jam'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.admin.modal-backup'))
             ->sidebarCollapsibleOnDesktop()
-            ->navigationGroups(['Layanan', 'Konten', 'Profil Dinas', 'Pengaturan'])
+            ->navigationGroups(['Layanan', 'Konten', 'PEMDI', 'Profil Dinas', 'Pengaturan'])
             // Menu membuka modal konfirmasi (view modal-backup), baru tombol di dalamnya mengunduh.
             ->navigationItems([
                 NavigationItem::make('Backup Database')

@@ -1,8 +1,9 @@
 {{--
   Logo instansi: Lambang Kota Kendari dan tanda Komdigi, lalu nama dinas sebagai teks (bukan gambar)
   supaya tetap tajam dan berganti warna mengikuti tema.
-  `varian`: terang = di atas biru (tanda Komdigi putih); gelap = di atas putih (tanda Komdigi biru tua,
-  kembali putih di mode gelap). `teks` false = hanya dua lambang, mis. di nav melekat yang sempit.
+  `varian`: terang = di atas biru (tanda Komdigi berwarna dengan tulisan putih; versi resminya bertulisan abu-abu
+  untuk latar putih, tidak terbaca di atas biru); gelap = di atas putih (tanda Komdigi biru tua, berwarna lagi di
+  mode gelap). `teks` false = hanya dua lambang, mis. di nav melekat yang sempit.
 --}}
 @props(['varian' => 'terang', 'teks' => true, 'ukuran' => 'sedang'])
 @php
@@ -17,10 +18,10 @@
   <img src="/img/lambang-kendari.webp" alt="Lambang Kota Kendari" class="{{ $lambang }} w-auto max-w-none shrink-0" width="202" height="192" />
   <span class="{{ $pemisah }} w-px shrink-0 {{ $terang ? 'bg-white/30' : 'bg-garis' }}" aria-hidden="true"></span>
   @if ($terang)
-    <img src="/img/komdigi-putih.webp" alt="Komdigi" class="{{ $komdigi }} w-auto max-w-none shrink-0" width="271" height="192" />
+    <img src="/img/komdigi-warna.webp" alt="Komdigi" class="{{ $komdigi }} w-auto max-w-none shrink-0" width="274" height="192" />
   @else
     <img src="/img/komdigi-gelap.webp" alt="Komdigi" class="{{ $komdigi }} w-auto max-w-none shrink-0 dark:hidden" width="271" height="192" />
-    <img src="/img/komdigi-putih.webp" alt="Komdigi" class="{{ $komdigi }} hidden w-auto max-w-none shrink-0 dark:block" width="271" height="192" />
+    <img src="/img/komdigi-warna.webp" alt="Komdigi" class="{{ $komdigi }} hidden w-auto max-w-none shrink-0 dark:block" width="274" height="192" />
   @endif
   @if ($teks)
     <span class="ml-1 min-w-0 leading-tight">

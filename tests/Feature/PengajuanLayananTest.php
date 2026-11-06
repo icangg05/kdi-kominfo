@@ -361,27 +361,30 @@ class PengajuanLayananTest extends TestCase
     $cek->set('dicari', $orangLain->whatsapp);
   }
 
-  public function test_tanda_terima_langsung_membuka_pengajuannya_setelah_nomor_hp_diisi(): void
+  public function test_cari_selalu_menampilkan_daftar_tanpa_membuka_dialog(): void
   {
-    $this->formulirLengkap('pengajuan-tte')->call('kirim');
+    $this->formulirLengkap('pengajuan-tte')->call('kirim')->assertSee('href="/layanan/cek-pengajuan" wire:navigate', false);
     $this->formulirLengkap('email-dinas')->call('kirim');
     $tte = PengajuanLayanan::where('layanan', 'pengajuan-tte')->sole();
 
-    Livewire::withQueryParams(['nomor' => strtolower($tte->nomor)])
+    // Tautan lama dari tanda terima (?nomor=) tidak lagi membuka dialog pengajuan pertama.
+    Livewire::withQueryParams(['nomor' => $tte->nomor])
       ->test(CekPengajuan::class)
       ->set('whatsapp', '081234567890')
       ->call('cari')
-      ->assertSet('nomor', $tte->nomor)
+      ->assertSet('nomor', '')
       ->assertSee('2 pengajuan untuk nomor ini')
-      ->assertSeeHtml('wire:key="dialog-' . $tte->nomor . '"');
+      ->assertDontSee('<dialog', false);
 
-    // Nomor di URL yang bukan milik nomor HP itu dibuang, jadi yang tampil daftar (kosong).
-    Livewire::withQueryParams(['nomor' => $tte->nomor])
-      ->test(CekPengajuan::class)
-      ->set('whatsapp', '089999999999')
+    // Dialog yang masih terbuka ditutup saat nomor HP dicari ulang, jadi hasilnya kembali berupa daftar.
+    Livewire::test(CekPengajuan::class)
+      ->set('whatsapp', '081234567890')
+      ->call('cari')
+      ->call('pilih', $tte->nomor)
+      ->assertSeeHtml('wire:key="dialog-' . $tte->nomor . '"')
       ->call('cari')
       ->assertSet('nomor', '')
-      ->assertDontSee($tte->nomor);
+      ->assertDontSee('<dialog', false);
 
     // Placeholder membantu pemohon mengenali format; halaman pribadi tidak diindeks.
     $this->get('/layanan/cek-pengajuan')
@@ -391,6 +394,19 @@ class PengajuanLayananTest extends TestCase
       ->assertSee('maxlength="15"', false)
       ->assertDontSee('id="isian-nomor"', false)
       ->assertSee('noindex', false);
+  }
+
+  public function test_formulir_bisa_dibagikan_langsung_ke_isiannya(): void
+  {
+    foreach (array_keys(PengajuanLayanan::JENIS) as $layanan) {
+      $this->get("/layanan/{$layanan}")
+        ->assertOk()
+        ->assertSee('data-bagikan="' . Situs::asal() . "/layanan/{$layanan}#ajukan" . '"', false)
+        ->assertSee('Bagikan formulir');
+    }
+
+    // Layanan tanpa formulir daring tidak punya tombol bagikan formulir.
+    $this->get('/layanan/telpon-darurat-112')->assertOk()->assertDontSee('data-bagikan', false);
   }
 
   public function test_admin_menyetujui_dan_menolak_pengajuan(): void

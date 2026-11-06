@@ -24,7 +24,6 @@
     $atur = [];
   }
 
-  $survei = ($atur['survei_aktif'] ?? false) ? ($atur['survei_url'] ?? null) : null;
   $judulPenuh = "{$judul} | Diskominfo Kota Kendari";
   $asal = Situs::asal();
   $kanonis = $asal . '/' . ltrim(request()->path(), '/');
@@ -44,7 +43,10 @@
       <meta name="robots" content="noindex" />
     @endif
     <meta name="theme-color" content="#0b2f5c" />
-    <!-- Situs selalu terang. `only` juga menolak penggelapan otomatis peramban (Chrome, Samsung Internet, dll.). -->
+    <!--
+      Bawaan terang, apa pun pilihan sistem. `only` juga menolak penggelapan otomatis peramban (Chrome, Samsung Internet,
+      dll.); mode gelap dari tombol tema memasang color-scheme: dark di :root (situs.css), yang mengalahkan meta ini.
+    -->
     <meta name="color-scheme" content="only light" />
 
     <meta property="og:site_name" content="Diskominfo Kota Kendari" />
@@ -69,7 +71,8 @@
     {{ $head ?? '' }}
     <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!--
-      Pilihan panel Aksesibilitas dipasang sebelum halaman dilukis supaya tidak berkedip.
+      Tema dan pilihan panel Aksesibilitas dipasang sebelum halaman dilukis supaya tidak berkedip. Mode gelap hanya bila
+      pengunjung memilihnya lewat tombol (kunci `tema`); tanpa pilihan, terang, walau perangkatnya bermode gelap.
       Disimpan di window karena wire:navigate menyalin atribut <html> dari halaman tujuan (yang polos), jadi
       resources/js/situs.js memanggilnya lagi setiap kali halaman ditukar. Skrip ini sendiri tidak dijalankan ulang.
     -->
@@ -77,12 +80,18 @@
       window.terapkanPreferensi = () => {
         const akar = document.documentElement;
         try {
+          if (localStorage.getItem('tema') === 'gelap') akar.dataset.tema = 'gelap';
+          else delete akar.dataset.tema;
+        } catch {}
+        try {
           const a = JSON.parse(localStorage.getItem('aksesibilitas') || '{}');
           for (const k in a) if (k !== 'skala') akar.toggleAttribute('data-' + k, Boolean(a[k]));
           akar.style.fontSize = a.skala && a.skala !== 100 ? a.skala + '%' : '';
         } catch {}
       };
       terapkanPreferensi();
+      // Kembali lewat tombol Back memulihkan halaman dari cache; tema bisa sudah diganti di halaman lain.
+      addEventListener('pageshow', (e) => e.persisted && terapkanPreferensi());
     </script>
     @vite(['resources/css/situs.css', 'resources/js/situs.js'])
   </head>
@@ -94,7 +103,7 @@
       Lewati ke konten utama
     </a>
 
-    <x-situs.header :telp="$atur['telp'] ?? null" :email="$atur['email'] ?? null" :survei="$survei" :admin="auth()->check()" />
+    <x-situs.header :telp="$atur['telp'] ?? null" :email="$atur['email'] ?? null" :admin="auth()->check()" />
 
     <main id="konten" class="flex-1">
       {{ $slot }}

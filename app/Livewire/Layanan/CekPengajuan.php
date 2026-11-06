@@ -7,7 +7,6 @@ use App\Models\PengajuanLayanan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -29,10 +28,9 @@ class CekPengajuan extends Component
   public ?string $dicari = null;
 
   /**
-   * Pengajuan yang dialog tahapannya sedang terbuka. Dari tanda terima formulir (?nomor=...) atau tombol di daftar;
-   * hanya dipakai bila termasuk pengajuan milik $dicari, jadi menebak nomor orang lain tidak membuka apa pun.
+   * Pengajuan yang dialog tahapannya sedang terbuka, hanya lewat tombol Tahapan di daftar. Dipakai bila termasuk
+   * pengajuan milik $dicari, jadi menebak nomor orang lain tidak membuka apa pun.
    */
-  #[Url(except: '')]
   public string $nomor = '';
 
   protected function rules(): array
@@ -65,12 +63,8 @@ class CekPengajuan extends Component
     RateLimiter::hit($kunci, 600);
 
     $this->dicari = PengajuanLayanan::normalkanWhatsapp($this->whatsapp);
-    $this->nomor = strtoupper(trim($this->nomor));
-
-    // Nomor bawaan tanda terima yang bukan milik nomor HP ini dibuang, supaya yang tampil daftarnya.
-    if (! $this->daftar()->contains('nomor', $this->nomor)) {
-      $this->nomor = '';
-    }
+    // Hasil pencarian selalu berupa daftar; dialog tahapan baru terbuka bila pemohon memilih salah satunya.
+    $this->nomor = '';
   }
 
   public function pilih(string $nomor): void

@@ -87,8 +87,8 @@
   </div>
 
   {{--
-    Tahapan satu pengajuan. Dirender server saat $nomor terisi (pilih() atau ?nomor= dari tanda terima) dan
-    dibuka begitu masuk halaman; wire:key per nomor supaya x-init berjalan lagi untuk pengajuan lain.
+    Tahapan satu pengajuan. Dirender server saat $nomor terisi (tombol Tahapan, pilih()) dan langsung dibuka;
+    wire:key per nomor supaya x-init berjalan lagi untuk pengajuan lain.
     Menutup (tombol, Escape, atau klik latar lewat situs.js) mengosongkan $nomor.
   --}}
   @if ($pengajuan)

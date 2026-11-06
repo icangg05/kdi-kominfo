@@ -42,8 +42,16 @@
   <meta name="theme-color" content="#0b2f5c">
   <title>{{ $judul }} | Diskominfo Kota Kendari</title>
   <link rel="icon" href="/favicon.ico">
-  {{-- Selalu terang, sama dengan situs; `only` menolak penggelapan otomatis peramban. --}}
+  {{-- Bawaan terang, sama dengan situs; `only` menolak penggelapan otomatis peramban. Mode gelap hanya bila dipilih
+       lewat tombol tema situs (kunci `tema`); panel admin selalu terang. --}}
   <meta name="color-scheme" content="only light">
+  @unless (request()->is('admin*'))
+    <script>
+      try {
+        if (localStorage.getItem('tema') === 'gelap') document.documentElement.dataset.tema = 'gelap';
+      } catch {}
+    </script>
+  @endunless
   <style>
     @font-face {
       font-family: "IBM Plex Sans";
@@ -60,6 +68,17 @@
       --garis: #dbe3ef;
       --tombol-sekunder: #0d478e;
       --sorot: #f2f7fd;
+    }
+
+    :root[data-tema="gelap"] {
+      color-scheme: dark;
+      --latar: #05152b;
+      --judul: #fff;
+      --kode: #4f95dc;
+      --teks: #9fb6d4;
+      --garis: #1d3558;
+      --tombol-sekunder: #c0d8f4;
+      --sorot: rgb(255 255 255 / 0.05);
     }
 
     * { box-sizing: border-box; }

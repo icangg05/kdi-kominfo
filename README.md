@@ -112,11 +112,18 @@ Semua lewat `/admin`:
 
 - **Layanan** — Pengajuan Layanan (lihat di bawah)
 - **Konten** — Berita, Kategori Berita, Galeri, Dokumen, Kategori Dokumen
+- **PEMDI** — Indikator PEMDI (nama, nomor, bobot, keterangan, dan unggah berkas
+  pendukung di halaman ubahnya) serta Aspek PEMDI. Tujuh aspek dan dua puluh
+  indikator awal diisi migrasi `create_pemdi_tables`. Berkas formatnya bebas,
+  disimpan di disk privat (`storage/app/private/pemdi`) dan hanya keluar lewat
+  `/pemdi/{indikator}/berkas/{id}` (unduhan) atau `/lihat` (gambar, PDF, video);
+  gambar JPG/PNG/WebP dikompres jadi WebP.
 - **Profil Dinas** — Isi Halaman (sambutan, sejarah, visi, misi, tugas, fungsi,
   struktur organisasi, foto kantor), Profil Pimpinan, Pegawai, Jabatan
 - **Pengaturan** — nomor telepon, email, dan tautan media sosial yang tampil
-  di bilah atas dan footer situs publik; tautan survei kepuasan; notifikasi Telegram
-  untuk pengajuan layanan baru (lihat di bawah)
+  di bilah atas dan footer situs publik; notifikasi Telegram untuk pengajuan layanan
+  baru (lihat di bawah). Tautan Survei Kepuasan Masyarakat tertulis di kode
+  (`Konten::SURVEI`), bukan di Pengaturan.
 
 ### Pengajuan layanan daring
 

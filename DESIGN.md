@@ -192,16 +192,25 @@ A single blue family from pale biru-50 to navy biru-950 does nearly all the work
 
 **The Red Is 112 Rule.** Merah Darurat marks the 112 emergency service and nothing else: no error decoration, no badges, no highlights.
 
-**The Logo On Blue Rule.** The logo is a lockup of two official marks, rendered by `<x-situs.logo>`: the full-colour Lambang Kota Kendari (`public/img/lambang-kendari.webp`), a thin divider, the white Komdigi mark (`public/img/komdigi-putih.webp`, from komdigi.go.id), then "Diskominfo / Kota Kendari" as live text ("Dinas Komunikasi dan Informatika" from xl up). The white Komdigi mark must sit on biru-800 or darker. That is why the logo row is blue where Komdigi's header is white. Replaced the old Kominfo-swirl wordmark on 2026-10-26 at the owner's request.
+**The Logo On Blue Rule.** The logo is a lockup of two official marks, rendered by `<x-situs.logo>`: the full-colour Lambang Kota Kendari (`public/img/lambang-kendari.webp`), a thin divider, the full-colour Komdigi mark with a white KOMDIGI wordmark (`public/img/komdigi-warna.webp`), then "Diskominfo / Kota Kendari" as live text ("Dinas Komunikasi dan Informatika" from xl up). The official colour file has a grey #575759 wordmark meant for white grounds, which reads as grey mud on blue; `komdigi-warna.webp` is that file with only the wordmark recoloured white (provenance in its sidecar). It must sit on biru-800 or darker. That is why the logo row is blue where Komdigi's header is white. Replaced the old Kominfo-swirl wordmark on 2026-10-26 at the owner's request; the colour mark replaced the all-white one in the logo on 2026-10-29. The all-white mark (`komdigi-putih.webp`) remains on the opening splash and the error page.
 
 **The Gradient Legibility Rule.** Body text on a gradient panel must sit over biru-600 or darker stops (services panel biru-900 to biru-600, topic panel nila to biru-700). Never end a text-bearing gradient in biru-500 or lighter.
 
 **The Default Cover Rule.** A record without an image (news without a cover, a gallery photo whose file is missing) shows `gambar-default.webp`: the Lambang + Komdigi lockup on the navy network motif, composed to survive 16:10, 4:3 and square crops. It is also the `onerror` fallback (`Situs::GAMBAR_DEFAULT` and `Situs::CADANGAN_GAMBAR` in `app/Support/Situs.php`) and the admin news table's `defaultImageUrl`. Never fall back to an empty fill with an icon.
 
-**The Light Only Rule.** Both the public site and the Filament admin are always light (owner's decision, 2026-10-28). Neither has a theme switch, and neither follows the OS preference.
-- **Public site.** The layout and the error page carry `<meta name="color-scheme" content="only light">`. The `only` keyword also refuses the browser's automatic darkening (Chrome, Samsung Internet).
-- **Admin.** `AdminPanelProvider` uses `darkMode(false)`. This removes Filament's switcher and pins its storage key to `light`. `gaya.blade.php` sets `:root { color-scheme: only light }`, because Filament declares a color scheme only for `.dark`.
-- **Dormant dark styles.** The `dark:` classes and the dark tokens in `situs.css` remain, but nothing sets `data-tema="gelap"` any more, so they never apply. Keep the `dark` variant bound to that attribute: Tailwind's default `prefers-color-scheme` variant would darken the site on dark-mode devices. Do not add new `dark:` classes.
+**The Light By Default Rule.** The public site opens light for every visitor, whatever the OS preference; dark mode exists only as an explicit choice (owner's decision, 2026-10-29). The Filament admin stays light only.
+- **Public site.** The topbar "Mode gelap" button (and its twin in the sticky nav, shown once the topbar has scrolled away) toggles `data-tema="gelap"` on `<html>` with a circular reveal from the button. Only the dark choice is stored, in the site's own localStorage key `tema`; switching back to light removes it. The head script in `components/layouts/situs.blade.php` applies it before paint and again on a bfcache `pageshow`; `situs.js` re-applies it after every `wire:navigate` swap.
+- **Never the OS.** The `dark:` variant is bound to `data-tema`, never to `prefers-color-scheme`. The layout and the error page keep `<meta name="color-scheme" content="only light">`, which also refuses the browser's automatic darkening; in dark mode `:root[data-tema="gelap"]` sets `color-scheme: dark`, which overrides the meta.
+- **Admin.** `AdminPanelProvider` uses `darkMode(false)`, which removes Filament's switcher and pins Filament's own key (`filament:theme:mode`) to `light`. `gaya.blade.php` sets `:root { color-scheme: only light }`. The error page follows the site's choice except under `/admin`.
+- **New UI.** Every new public component needs its `dark:` classes, following the mapping below.
+
+**The Dark Mode Mapping Rule.** In dark mode:
+- The neutral tokens flip in place: langit `#0a1d38`, teks `#dfe8f5`, teks-lembut `#9fb6d4`, garis `#1d3558`.
+- The page background is malam `#05152b` and card surfaces are malam-kartu `#0c2344`.
+- Headings on formerly white surfaces become white, biru-600 links become biru-300, and biru-50/100 fills become biru-900.
+- Blue panels, the hero, the footer and white buttons sitting on blue do not change.
+- The organisation chart (HTML, `<x-situs.bagan>`) sits on malam-kartu; its biru-900 and biru-700 unit boxes stay, sub-unit boxes turn biru-900 with biru-100 text, connectors biru-700, and sub-unit photo frames biru-950 with a biru-700 border. The fallback image keeps its white box.
+- The sticky nav swaps the navy Komdigi mark (`komdigi-gelap.webp`) for the colour one with the white wordmark.
 
 ## Typography
 
@@ -299,8 +308,14 @@ Solid, square, confident.
 ### Navigation
 - **Topbar:** biru-950, 36px tall, clock icon, live WITA time (Asia/Makassar, `HH.MM.SS WITA`, white semibold tabular) and a time-of-day greeting; phone and email on the right. Never a date.
 - **Logo row:** biru-800, 72px (80px at lg), logo, site search (desktop), emergency button. Sticky on mobile with a menu toggle that opens a flat list with search and open submenus.
-- **Main nav (desktop):** white sticky bar, 52px, uppercase 13px semibold biru-950 items; hover and active biru-600 with a 3px underline bar; submenus as white 256px dropdowns with langit hover (Profil Dinas, Layanan, Galeri with Foto and Video). Once the logo row has scrolled away (IntersectionObserver, no scroll listener) the bar stays white, its shadow deepens, and the two marks (no text) slide in on the left, with `komdigi-gelap.webp`, a derived variant of the Komdigi mark recoloured biru-900 so it reads on white. The white Komdigi mark is used only on blue grounds.
+- **Main nav (desktop):** white sticky bar, 52px, uppercase 13px semibold biru-950 items; hover and active biru-600 with a 3px underline bar; submenus as white 256px dropdowns with langit hover (Profil Dinas, Layanan, Galeri with Foto and Video). Once the logo row has scrolled away (IntersectionObserver, no scroll listener) the bar stays white, its shadow deepens, and the two marks (no text) slide in on the left, with `komdigi-gelap.webp`, a derived variant of the Komdigi mark recoloured biru-900 so it reads on white. The white-wordmark marks (`komdigi-warna.webp`, `komdigi-putih.webp`) are used only on blue or dark grounds.
 - **Footer:** biru-900 with motif, logo, description, three uppercase link columns, address and contacts row, biru-950 copyright strip.
+
+### Organisation Chart Photos
+Every box in the Struktur Organisasi chart that has an official (`<x-situs.kotak-bagan>`) shows that official's photo from the Pegawai record to the left of the title and name, left-aligned even where plain boxes are centred. Photos are square with 4px corners like every avatar: 56px on the head box (48px below lg), 44px elsewhere (36px below lg, where boxes are narrow). Without a photo, the slot shows the `orang` outline icon, as on Profil Pegawai: white with a biru-200 border on sub units, white/10 with a white/30 border on blue boxes. Boxes without an official stay text only. Photos open in the image zoom dialog (name as the caption, title as the second line). On lg the head box widens from 20rem to 24rem when it has a photo.
+
+### PEMDI Indicator List
+`/pemdi` lists the Indeks PEMDI as grouped rows, not a `<table>`: every indicator row is one block link (a `<tr>` cannot be a link). A biru-900 column header (No., Indikator, Berkas, Bobot; below sm the Berkas column hides and a non-zero count follows the name inline), then per aspect a langit header row ("Aspek N", name, aspect weight), then compact 14px indicator rows numbered "1.", "2." (bold number, regular-weight name) with a biru-50 hover and a sliding arrow, closed by a 2px biru-900 total row. Columns share one grid template so header, rows and total align. The indicator page shows its files as compact horizontal cards (up to three per row): a 96px (112px from sm) preview on the left, an image thumbnail that opens the zoom dialog or an icon plus extension badge on langit, then the title, a meta line and small Unduh/Lihat buttons; type tabs (Semua, Gambar, Dokumen, Video, Lainnya) show counts and hide empty types. Its file cards and previous/next indicator cards use `kartu-tipis`, a lighter-shadow sibling of `kartu-timbul`: a soft shadow directly behind the card with no offset (even on all four sides, 14px blur at 10%), widening to 20px on hover.
 
 ### Section Heading (signature)
 Uppercase bold biru-950 title on the left, "Lihat lainnya" link with a 28px arrow square on the right, 24px (32px at lg) below. A light variant exists for blue bands.
@@ -323,7 +338,7 @@ Double ring on every focusable element: 2px biru-600 outline offset 2px over a 2
 
 ### Admin Panel (Filament)
 The admin follows this system too, without a Vite theme build.
-- **Colours.** `AdminPanelProvider` passes the biru-* scale as `primary` and a blue-tinted `gray`. The admin is light only (see The Light Only Rule).
+- **Colours.** `AdminPanelProvider` passes the biru-* scale as `primary` and a blue-tinted `gray`. The admin is light only (see The Light By Default Rule).
 - **Navigation.** SPA mode (`->spa()`): panel pages switch through `wire:navigate` without reloading the document. Two URLs are exempt because they are not panel pages: `#backup-database` (it opens the backup modal) and the backup download route. Custom scripts placed in `<body>` through render hooks need `data-navigate-once`; otherwise every navigation runs them again.
 - **Font.** IBM Plex Sans, self-hosted in `public/fonts`.
 - **Shape.** `resources/views/filament/admin/gaya.blade.php` is an unlayered `<style>` injected at `STYLES_AFTER`. It overrides only shape, because Filament's CSS is layered. It sets:
@@ -343,7 +358,7 @@ The admin follows this system too, without a Vite theme build.
 ### Do:
 - **Do** keep the Komdigi homepage module order and fill each module only with real Diskominfo data.
 - **Do** use 4px `rounded` for every corner, translating any Komdigi circle or pill into a square.
-- **Do** place the white Komdigi mark on biru-800 or darker.
+- **Do** place the white-wordmark Komdigi marks on biru-800 or darker.
 - **Do** show the topbar clock in WITA (Asia/Makassar) with a greeting, updating every second.
 - **Do** keep body text on gradients over biru-600 or darker stops.
 - **Do** show `gambar-default.webp` for any record without an image, never an empty fill with an icon.
@@ -359,4 +374,4 @@ The admin follows this system too, without a Vite theme build.
 - **Don't** combine `motif-komdigi` with a gradient background on the same element.
 - **Don't** use the `kisi-titik` dot grid outside the Transformasi Digital band.
 - **Don't** write em dashes, marketing tone or invented claims (testimonials, achievements, SLA figures) in public copy.
-- **Don't** put the white Komdigi mark on white or langit; use `komdigi-gelap.webp` there.
+- **Don't** put the white-wordmark Komdigi marks on white or langit (use `komdigi-gelap.webp` there), and don't put the official grey-wordmark colour file on blue.

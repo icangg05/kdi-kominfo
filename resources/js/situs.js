@@ -1,6 +1,6 @@
 /*
  * Perilaku peramban situs publik. Livewire menyuntikkan skripnya sendiri (beserta Alpine);
- * berkas ini hanya untuk hal yang tidak butuh server: layar pembuka, jam, menu, dialog, aksesibilitas.
+ * berkas ini hanya untuk hal yang tidak butuh server: layar pembuka, tema, jam, menu, dialog, aksesibilitas.
  *
  * Situs berpindah halaman lewat wire:navigate: <body> ditukar tanpa memuat ulang dokumen dan modul ini
  * hanya berjalan sekali. Karena itu ada dua jenis pemasangan:
@@ -70,6 +70,45 @@ const lewatiPembuka = () => {
 
 document.addEventListener('animationend', (e) => {
   if (e.target.matches?.('[data-layar-pembuka]')) delete akar.dataset.pembuka;
+});
+
+/* --- Tema terang/gelap ------------------------------------------------ */
+
+// Bawaan terang; hanya pilihan "gelap" yang disimpan di kunci `tema`, dibaca skrip <head> layout.
+const gantiTema = () => {
+  const gelap = akar.dataset.tema !== 'gelap';
+  if (gelap) akar.dataset.tema = 'gelap';
+  else delete akar.dataset.tema;
+  try {
+    if (gelap) localStorage.setItem('tema', 'gelap');
+    else localStorage.removeItem('tema');
+  } catch {}
+};
+
+// Ada dua tombol: di bilah informasi dan di nav yang melekat.
+document.addEventListener('click', (e) => {
+  const tombolTema = e.target.closest('[data-tombol-tema]');
+  if (!tombolTema) return;
+
+  // Tema baru menyebar melingkar dari tombol yang diklik; tanpa View Transition API atau saat gerak dikurangi, langsung berganti.
+  if (!document.startViewTransition || diam()) return gantiTema();
+  // Klik lewat keyboard saat animasi berjalan diabaikan; mouse dan sentuh sudah diblok CSS data-ganti-tema.
+  if ('gantiTema' in akar.dataset) return;
+
+  const r = tombolTema.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const jari = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+  akar.dataset.gantiTema = '';
+  const transisi = document.startViewTransition(gantiTema);
+  transisi.finished.finally(() => delete akar.dataset.gantiTema);
+  transisi.ready.then(() => {
+    akar.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${jari}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  });
 });
 
 /* --- Menu seluler ------------------------------------------------------ */
@@ -242,6 +281,32 @@ document.addEventListener('click', async (e) => {
   setTimeout(() => (label.textContent = 'Salin tautan'), 2000);
 });
 
+/* --- Bagikan tautan [data-bagikan] (formulir layanan) ------------------ */
+
+// Di ponsel memakai lembar bagikan bawaan (WhatsApp, Telegram, dll.). Di komputer tautan disalin saja: dialog bagikan
+// sistem di desktop jarang memuat aplikasi yang dipakai pegawai. Label tombol ada di [data-label].
+document.addEventListener('click', async (e) => {
+  const tombol = e.target.closest('[data-bagikan]');
+  if (!tombol) return;
+  const data = { title: tombol.dataset.judul, url: tombol.dataset.bagikan };
+
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    // Ditolak bila lembar bagikan ditutup tanpa memilih; tidak perlu pesan apa pun.
+    return navigator.share(data).catch(() => {});
+  }
+
+  const label = tombol.querySelector('[data-label]');
+  label.dataset.asli ??= label.textContent;
+  try {
+    await navigator.clipboard.writeText(data.url);
+    label.textContent = 'Tautan disalin';
+  } catch {
+    label.textContent = 'Gagal menyalin';
+  }
+  clearTimeout(tombol.jedaLabel);
+  tombol.jedaLabel = setTimeout(() => (label.textContent = label.dataset.asli), 2000);
+});
+
 /* --- Panel aksesibilitas: status dan pembaca suara --------------------- */
 
 // Pilihan disimpan di kunci `aksesibilitas`; window.terapkanPreferensi (skrip di <head> layout) memasangnya sebelum dilukis.
@@ -319,7 +384,7 @@ document.addEventListener('livewire:navigating', (e) => {
   pembersih = [];
   delete akar.dataset.pembuka;
 
-  // Atribut <html> ikut diganti dengan milik halaman tujuan; pasang lagi pilihan aksesibilitas sebelum dilukis.
+  // Atribut <html> ikut diganti dengan milik halaman tujuan; pasang lagi tema dan aksesibilitas sebelum dilukis.
   e.detail?.onSwap?.(() => window.terapkanPreferensi?.());
 });
 

@@ -7,9 +7,8 @@
 @source "../../app/Livewire";
 
 /*
- * Situs selalu terang (lihat meta color-scheme di layout). Tombol mode gelap sudah dicabut dan tidak ada yang memasang
- * data-tema="gelap" lagi, jadi varian dark: dan token gelap di bawah tidak pernah aktif. Varian sengaja tetap diikat ke
- * atribut itu, bukan ke prefers-color-scheme bawaan Tailwind, supaya perangkat bermode gelap tetap mendapat tampilan terang.
+ * Mode gelap hanya lewat tombol (data-tema="gelap" di <html>), bukan preferensi sistem: bawaan selalu terang, juga di
+ * perangkat bermode gelap. Karena itu varian dark: diikat ke atribut ini, bukan ke prefers-color-scheme bawaan Tailwind.
  */
 @custom-variant dark (&:where([data-tema="gelap"], [data-tema="gelap"] *));
 
@@ -155,6 +154,16 @@
   }
 }
 
+/* Seperti kartu-timbul dengan bayangan lebih ringan, untuk kartu yang rapat dan banyak (halaman indikator PEMDI).
+   Bayangan tepat di belakang kartu tanpa geseran: rata di keempat sisi, sedikit melebar saat disorot. */
+@utility kartu-tipis {
+  @apply rounded border border-garis bg-white shadow-[0_0_14px_rgba(7,31,61,0.1)] transition dark:bg-malam-kartu dark:shadow-[0_0_14px_rgba(0,0,0,0.5)];
+
+  &:hover {
+    @apply border-biru-200 shadow-[0_0_20px_rgba(7,31,61,0.16)] dark:border-biru-700 dark:shadow-[0_0_20px_rgba(0,0,0,0.65)];
+  }
+}
+
 @utility tanpa-scrollbar {
   scrollbar-width: none;
 
@@ -203,6 +212,13 @@
   [data-sorotan]:has(:focus-visible) [data-ke]::after {
     display: none;
   }
+}
+
+/* Ganti tema: tampilan baru dibuka lewat clip-path dari skrip header, bukan crossfade bawaan. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Dialog dan popover (panel Aksesibilitas) memudar dan naik sedikit saat dibuka, kebalikannya saat ditutup.
@@ -272,6 +288,12 @@ html:has(#menu-seluler[data-terbuka]) {
   @variant max-lg {
     overflow: hidden;
   }
+}
+
+/* Selama tema menyebar, tangkapan layar lama diam di atas halaman asli; gulir dan klik dikunci sampai selesai. */
+html[data-ganti-tema] {
+  overflow: hidden;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -643,6 +665,65 @@ html[data-baca-klik] body :is(p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, fig
   color: var(--color-biru-100);
 }
 
+/* Kotak berpejabat (x-situs.kotak-bagan): foto di kiri, jabatan dan nama di kanan. Selektor dua kelas supaya
+   rata kiri tetap menang atas `.bagan .kotak { text-align: center }` di layar lebar. */
+.bagan .kotak.berfoto {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.bagan .teks {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Foto persegi bersudut 4px seperti avatar lain di situs; tanpa foto, ikon orang di atas bidang biru muda. */
+.bagan .foto {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border: 1px solid var(--color-biru-200);
+  border-radius: 0.25rem;
+  background: #fff;
+  color: var(--color-biru-300);
+}
+
+.bagan .foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.bagan .foto svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.bagan .utama .foto {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.bagan :is(.utama, .tengah) .foto {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--color-biru-200);
+}
+
+[data-tema='gelap'] .bagan .kecil .foto {
+  border-color: var(--color-biru-700);
+  background: var(--color-biru-950);
+  color: var(--color-biru-700);
+}
+
 /*
  * Rel (::before) dan siku (::after) sama-sama milik <li>. Bila siku menempel di kotak, browser membulatkan
  * posisinya ke piksel lain dari rel (terutama pada skala layar 125%/150%), jadi garis tampak bengkok 1px.
@@ -714,6 +795,26 @@ html[data-baca-klik] body :is(p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, fig
 
 /* Seluler: pohon menurun. Tiap simpul menggantung pada rel di sisi kiri induknya. */
 @media (width < 64rem) {
+  /* Kotak di tingkat dalam sempit; foto lebih kecil supaya jabatan panjang tidak terlipat terlalu banyak. */
+  .bagan .kotak.berfoto {
+    gap: 0.625rem;
+  }
+
+  .bagan .foto {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .bagan .foto svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .bagan .utama .foto {
+    width: 3rem;
+    height: 3rem;
+  }
+
   .bagan .cabang,
   .bagan .anak {
     margin-left: var(--jorok);
@@ -760,6 +861,10 @@ html[data-baca-klik] body :is(p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, fig
     width: 20rem;
     min-height: 3.5rem;
     margin-inline: auto;
+  }
+
+  .bagan .utama.berfoto {
+    width: 24rem;
   }
 
   .bagan .cabang {

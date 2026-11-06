@@ -15,7 +15,7 @@ class StrukturOrganisasi extends Component
 
   public function render(): View
   {
-    $bagan = $this->pejabat(ProfilDinas::konten('bagan-organisasi'), Pegawai::pluck('nama', 'id')->all());
+    $bagan = $this->pejabat(ProfilDinas::konten('bagan-organisasi'), Pegawai::get(['id', 'nama', 'foto'])->keyBy('id')->all());
     $bagan = is_array($bagan) ? $bagan : [];
     $gambar = Situs::url(ProfilDinas::konten('struktur-organisasi'));
 
@@ -28,17 +28,24 @@ class StrukturOrganisasi extends Component
     ], ['deskripsi' => 'Bagan struktur organisasi Diskominfo Kota Kendari.']);
   }
 
-  /** Tiap kotak bagan ({nama, pegawai_id}) diberi nama pejabatnya; pegawai yang sudah dihapus jadi null. */
-  private function pejabat(mixed $simpul, array $namaPegawai): mixed
+  /**
+   * Tiap kotak bagan ({nama, pegawai_id}) diberi nama dan foto pejabatnya dari data Pegawai; pegawai yang sudah
+   * dihapus jadi null. `foto` null juga bila pegawai belum berfoto atau berkasnya hilang.
+   *
+   * @param  array<int, Pegawai>  $pegawai
+   */
+  private function pejabat(mixed $simpul, array $pegawai): mixed
   {
     if (! is_array($simpul)) {
       return $simpul;
     }
 
-    $simpul = array_map(fn ($anak) => $this->pejabat($anak, $namaPegawai), $simpul);
+    $simpul = array_map(fn ($anak) => $this->pejabat($anak, $pegawai), $simpul);
 
     if (array_key_exists('nama', $simpul)) {
-      $simpul['pejabat'] = $namaPegawai[$simpul['pegawai_id'] ?? ''] ?? null;
+      $orang = $pegawai[$simpul['pegawai_id'] ?? ''] ?? null;
+      $simpul['pejabat'] = $orang?->nama;
+      $simpul['foto'] = Situs::url($orang?->foto);
       unset($simpul['pegawai_id']);
     }
 

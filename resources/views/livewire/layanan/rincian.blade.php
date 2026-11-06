@@ -16,6 +16,16 @@
           <x-situs.ikon nama="cari" class="size-4" />
           Cek status pengajuan
         </a>
+        <!-- Tautan yang dibagikan langsung menuju formulir (#ajukan), bukan ke atas halaman. -->
+        <button
+          type="button"
+          data-bagikan="{{ Situs::asal() }}/layanan/{{ $nama }}#ajukan"
+          data-judul="Formulir Pengajuan {{ $isi['judul'] }}"
+          class="inline-flex items-center gap-2 rounded border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+        >
+          <x-situs.ikon nama="bagikan" class="size-4" />
+          <span data-label aria-live="polite">Bagikan formulir</span>
+        </button>
       </div>
     @endif
   </x-situs.judul-halaman>
