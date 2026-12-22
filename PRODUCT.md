@@ -36,8 +36,8 @@ Diskominfo adalah penyelenggara infrastruktur digital Pemkot Kendari, bukan seka
 
 Fungsi yang harus tetap ada, apa pun bentuk implementasinya:
 
-- **Publik:** Beranda; Profil Dinas (Tentang Kami, Tupoksi, Profil Pimpinan, Profil Pegawai, Struktur Organisasi); Berita (indeks, pencarian, detail per slug, kategori); Dokumen (unduhan dengan penghitung `total_unduhan`); Galeri; empat halaman Layanan (Subdomain & Hosting, Pembuatan Email Dinas, Pengajuan TTE, Layanan Telpon Darurat 112); PEMDI (penjelasan, tabel aspek, indikator, dan bobot Indeks PEMDI, serta berkas pendukung per indikator).
-- **Admin:** login dan pengelolaan penuh atas berita, kategori berita, dokumen, kategori dokumen, galeri, aspek dan indikator PEMDI beserta berkasnya, pegawai, jabatan, profil pimpinan, seluruh bagian profil dinas, serta pengaturan kontak dan tautan sosial media.
+- **Publik:** Beranda; Profil Dinas (Tentang Kami, Tupoksi, Profil Pimpinan, Profil Pegawai, Struktur Organisasi); Berita (indeks, pencarian, detail per slug, kategori); Dokumen (unduhan dengan penghitung `total_unduhan`); Galeri; empat halaman Layanan (Subdomain & Hosting, Pembuatan Email Dinas, Pengajuan TTE, Layanan Telpon Darurat 112); PEMDI (penjelasan, tabel aspek, indikator, dan bobot Indeks PEMDI; tiap indikator punya tab Data berisi berkas pendukung dan tab Form Unggah untuk OPD).
+- **Admin:** login dan pengelolaan penuh atas berita, kategori berita, dokumen, kategori dokumen, galeri, aspek dan indikator PEMDI beserta berkas dan tempat sampahnya, daftar OPD beserta kodenya, riwayat perubahan OPD, pegawai, jabatan, profil pimpinan, seluruh bagian profil dinas, serta pengaturan kontak dan tautan sosial media.
 - **Penghitung pengunjung** publik (`VisitorMiddleware`, tabel `visitors`).
 
 **Arsitektur (per 2026-10-26).**
@@ -45,7 +45,8 @@ Fungsi yang harus tetap ada, apa pun bentuk implementasinya:
 - Satu aplikasi **Laravel 13** (PHP ^8.4) di atas Octane + FrankenPHP, di belakang **Caddy** (`docker/caddy/Caddyfile`, port 8000).
 - **Situs publik** berupa komponen **Livewire 4** halaman penuh (`app/Livewire`, view di `resources/views/livewire`), Tailwind CSS 4 dibangun Vite. Situs Astro dan API JSON `/api/*` sudah dihapus.
 - **Filament 5** sebagai panel admin di `/admin` (`app/Providers/Filament/AdminPanelProvider.php`).
-- **Pengajuan layanan daring** (subdomain & hosting, email dinas, TTE): OPD mengisi formulir (isian berbeda per layanan; TTE juga mengunggah KTP) dan mengunggah surat permohonan di halaman layanan; admin memverifikasi di menu Layanan › Pengajuan Layanan; pemohon memantau status di `/layanan/cek-pengajuan` cukup dengan nomor HP.
+- **Pengajuan layanan daring** (subdomain & hosting, email dinas, TTE): OPD mengetik kode layanan dari Diskominfo (diatur admin di Pengaturan Situs), mengisi formulir (isian berbeda per layanan; TTE juga mengunggah KTP), dan mengunggah surat permohonan di halaman layanan; admin memverifikasi di menu Layanan › Pengajuan Layanan; pemohon memantau status di `/layanan/cek-pengajuan` cukup dengan nomor HP.
+- **Unggah berkas PEMDI oleh OPD:** OPD memilih indikator di `/pemdi`, membuka tab Form Unggah, memilih namanya, mengetik kode 6 karakter dari Diskominfo, lalu mengunggah berkas. Berkas langsung tampil di tab Data dengan nama OPD, tanpa verifikasi. OPD mengelola kirimannya sendiri di `/pemdi/kelola` dengan kode yang sama (ubah judul, ganti, hapus), tanpa akun; berkas yang dihapus masuk tempat sampah 30 hari dan bisa dipulihkan admin, dan setiap perubahan tercatat di Riwayat OPD.
 - MySQL 8.4 dan seluruh stack dijalankan lewat Docker Compose.
 
 Batasan yang mengikat:

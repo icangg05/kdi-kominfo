@@ -11,10 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
     health: '/up',
   )
   ->withMiddleware(function (Middleware $middleware): void {
-    // Caddy -> Octane: IP asli pengunjung hanya bisa dipercaya dari dalam
-    // jaringan Docker, karena itu proxy-nya dipercaya penuh di sini.
+    // Caddy -> Octane, di server nginx -> Caddy -> Octane: semua hop itu alamat privat IPv4, jadi hanya itu yang
+    // dipercaya. Jangan '*': artinya 0.0.0.0/0, sehingga ip() mengambil nilai paling kiri X-Forwarded-For yang
+    // diisi pengirim, dan rate limit per IP (kode OPD, pengajuan layanan) tembus dengan mengganti header itu.
+    // Jangan pula PRIVATE_SUBNETS: daftar itu memuat IPv6 publik seperti 6to4 dan Teredo (GHSA-xg2q-4rrq-657q).
     // Penghitung pengunjung (VisitorMiddleware) dipasang di grup rute situs publik, bukan global.
-    $middleware->trustProxies(at: '*');
+    $middleware->trustProxies(at: ['127.0.0.1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
   })
   ->withExceptions(function (Exceptions $exceptions): void {
     //

@@ -25,6 +25,8 @@ Route::middleware(VisitorMiddleware::class)->group(function () {
   Route::get('/dokumen', Livewire\Dokumen\Daftar::class)->name('dokumen');
 
   Route::get('/pemdi', Livewire\Pemdi\Indeks::class)->name('pemdi');
+  // Didaftarkan sebelum /pemdi/{slug} supaya "kelola" tidak dianggap slug indikator.
+  Route::get('/pemdi/kelola', Livewire\Pemdi\Kelola::class)->name('pemdi.kelola');
   Route::get('/pemdi/{slug}', Livewire\Pemdi\Rincian::class)->name('pemdi.rincian');
 
   Route::get('/galeri', Livewire\Galeri\Foto::class)->name('galeri');
@@ -69,6 +71,7 @@ Route::get('/pemdi/{indikator:slug}/berkas/{berkas}/{lihat?}', function (PemdiIn
   abort_unless($berkas->bisaDilihat(), 404);
 
   return response()->file(Storage::disk(PemdiBerkas::DISK)->path($berkas->file), [
+    'Content-Type' => $berkas->tipeTampilan(),
     'Content-Disposition' => 'inline; filename="' . $berkas->namaUnduhan() . '"',
     'X-Content-Type-Options' => 'nosniff',
     // Alamatnya membawa ?v= yang berganti bila berkas diganti (PemdiBerkas::urlLihat).
@@ -93,5 +96,5 @@ Route::get('/sitemap.xml', function () {
     ->header('Content-Type', 'application/xml; charset=utf-8');
 })->name('sitemap');
 
-Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow: /admin\nDisallow: /layanan/cek-pengajuan\n\nSitemap: " . Situs::asal() . "/sitemap.xml\n")
+Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow: /admin\nDisallow: /layanan/cek-pengajuan\nDisallow: /pemdi/kelola\n\nSitemap: " . Situs::asal() . "/sitemap.xml\n")
   ->header('Content-Type', 'text/plain; charset=utf-8'))->name('robots');

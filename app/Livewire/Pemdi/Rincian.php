@@ -6,11 +6,15 @@ use App\Livewire\HalamanSitus;
 use App\Models\PemdiBerkas;
 use App\Models\PemdiIndikator;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/** Satu indikator PEMDI dan berkas pendukungnya, bisa disaring per jenis (gambar, dokumen, video, lainnya). */
+/**
+ * Satu indikator PEMDI dengan dua tab: Data (berkas pendukung, bisa disaring per jenis) dan Form (OPD mengunggah
+ * berkas, lihat FormUnggah).
+ */
 class Rincian extends Component
 {
   use HalamanSitus;
@@ -20,6 +24,13 @@ class Rincian extends Component
 
   #[Url(except: '')]
   public string $jenis = '';
+
+  /** Tab yang terbuka: "data" atau "form". */
+  #[Url(as: 'tab', except: 'data')]
+  public string $bagian = 'data';
+
+  /** Pemberitahuan sesudah OPD mengunggah; tampil di atas daftar berkas. */
+  public ?string $pesan = null;
 
   public function mount(string $slug): void
   {
@@ -32,6 +43,23 @@ class Rincian extends Component
     $this->resetPage();
   }
 
+  public function pilihBagian(string $bagian): void
+  {
+    $this->bagian = $bagian === 'form' ? 'form' : 'data';
+    $this->pesan = null;
+  }
+
+  /** Pindah ke tab Data tanpa saringan, supaya pengirim langsung melihat berkasnya di urutan teratas. */
+  #[On('berkas-terunggah')]
+  public function sesudahUnggah(string $pesan): void
+  {
+    $this->bagian = 'data';
+    $this->jenis = '';
+    $this->pesan = $pesan;
+    $this->resetPage();
+    $this->js("document.querySelector('[data-awal-daftar]')?.scrollIntoView({ block: 'start' })");
+  }
+
   public function render(): View
   {
     $indikator = $this->indikator;
@@ -39,6 +67,7 @@ class Rincian extends Component
     $jenis = isset(PemdiBerkas::JENIS[$this->jenis]) ? $this->jenis : '';
 
     $daftar = $indikator->berkas()
+      ->with('opd')
       ->when($jenis, fn ($q) => $q->where('jenis', $jenis))
       ->latest()->latest('id')
       ->paginate(12);
@@ -58,6 +87,8 @@ class Rincian extends Component
     return $this->halaman('livewire.pemdi.rincian', $indikator->nama, [
       'daftar' => $daftar,
       'jenisAktif' => $jenis,
+      // Nilai dari URL selain "form" diperlakukan sebagai tab Data.
+      'bagianAktif' => $this->bagian === 'form' ? 'form' : 'data',
       'tab' => $tab,
       'sebelum' => PemdiIndikator::where('nomor', '<', $indikator->nomor)->orderByDesc('nomor')->first(['nomor', 'nama', 'slug']),
       'sesudah' => PemdiIndikator::where('nomor', '>', $indikator->nomor)->orderBy('nomor')->first(['nomor', 'nama', 'slug']),

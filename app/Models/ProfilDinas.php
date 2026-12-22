@@ -75,4 +75,10 @@ class ProfilDinas extends Model
   {
     return collect((array) static::konten('pengaturan'))->pluck('value', 'id')->all();
   }
+
+  /** Kode yang diminta formulir pengajuan layanan; null bila formulir boleh dikirim tanpa kode. */
+  public static function kodeLayanan(): ?string
+  {
+    return (static::pengaturan()['kode_layanan'] ?? null) ?: null;
+  }
 }

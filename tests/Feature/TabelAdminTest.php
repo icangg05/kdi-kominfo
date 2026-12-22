@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Filament\Resources\Beritas\Pages\ListBeritas;
 use App\Filament\Resources\Dokumens\Pages\ListDokumens;
 use App\Filament\Resources\Galeris\Pages\ListGaleris;
+use App\Filament\Resources\Opds\Pages\ListOpds;
 use App\Filament\Resources\Pegawais\Pages\ListPegawais;
+use App\Filament\Resources\PemdiRiwayats\Pages\ListPemdiRiwayats;
 use App\Filament\Resources\Videos\Pages\ListVideos;
 use App\Models\Jabatan;
 use App\Models\Pegawai;
@@ -26,6 +28,8 @@ class TabelAdminTest extends TestCase
       'video' => [ListVideos::class],
       'dokumen' => [ListDokumens::class],
       'pegawai' => [ListPegawais::class],
+      'opd' => [ListOpds::class],
+      'riwayat opd' => [ListPemdiRiwayats::class],
     ];
   }
 

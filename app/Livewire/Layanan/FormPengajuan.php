@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Layanan;
 
+use App\Models\Opd;
 use App\Models\PengajuanLayanan;
+use App\Models\ProfilDinas;
 use App\Support\KompresGambar;
 use App\Support\NamaBerkas;
 use App\Support\Telegram;
@@ -23,7 +25,8 @@ use function Illuminate\Support\defer;
  * Formulir pengajuan layanan (subdomain, email dinas, TTE): data pemohon, isian khusus layanan
  * (`rincian`, lihat PengajuanLayanan::JENIS), surat permohonan, dan KTP untuk TTE.
  * Hasilnya masuk ke tabel pengajuan_layanan dengan status "menunggu" dan diverifikasi admin di panel;
- * admin diberi tahu lewat Telegram bila diaktifkan di Pengaturan Situs.
+ * admin diberi tahu lewat Telegram bila diaktifkan di Pengaturan Situs. Bila admin mengisi kode layanan di
+ * Pengaturan Situs (ProfilDinas::kodeLayanan), pemohon harus mengetiknya; kodenya tidak pernah dikirim ke peramban.
  */
 class FormPengajuan extends Component
 {
@@ -31,6 +34,9 @@ class FormPengajuan extends Component
 
   /** Pengajuan per IP per jam; cukup untuk OPD yang mengajukan beberapa layanan sekaligus. */
   public const BATAS_PER_JAM = 5;
+
+  /** Kode layanan salah per IP per 15 menit. Kode pendek, jadi batas inilah yang menahan tebakan. */
+  public const BATAS_KODE_SALAH = 5;
 
   /**
    * Kiriman yang lebih cepat dari ini sejak formulir dimuat dianggap bot: manusia butuh waktu mengisi
@@ -47,6 +53,7 @@ class FormPengajuan extends Component
   #[Locked]
   public string $layanan;
 
+  public string $kode = '';
   public string $instansi = '';
   public string $nama_pemohon = '';
   public string $whatsapp = '';
@@ -91,6 +98,7 @@ class FormPengajuan extends Component
     ];
 
     return [
+      ...(ProfilDinas::kodeLayanan() ? ['kode' => ['required', 'regex:' . Opd::POLA_KODE]] : []),
       'instansi' => ['required', 'string', 'max:255'],
       'nama_pemohon' => ['required', 'string', 'max:255'],
       'whatsapp' => ['required', 'string', 'max:20', 'regex:/^[0-9]+$/', fn ($atribut, $nilai, $gagal) => preg_match(PengajuanLayanan::POLA_WHATSAPP, PengajuanLayanan::normalkanWhatsapp((string) $nilai))
@@ -104,6 +112,7 @@ class FormPengajuan extends Component
   protected function messages(): array
   {
     return [
+      'kode.regex' => 'Kode layanan terdiri dari ' . Opd::PANJANG_KODE . ' huruf atau angka.',
       'whatsapp.regex' => 'Nomor HP hanya boleh berisi angka, mis. 081234567890.',
       'rincian.subdomain.regex' => 'Nama subdomain hanya boleh huruf kecil, angka, dan tanda hubung (tidak di awal atau akhir), mis. dinkes.',
       'rincian.tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
@@ -113,6 +122,7 @@ class FormPengajuan extends Component
   protected function validationAttributes(): array
   {
     return [
+      'kode' => 'kode layanan',
       'instansi' => $this->layanan === 'subdomain-hosting' ? 'nama instansi/OPD' : 'instansi',
       'nama_pemohon' => 'nama',
       'whatsapp' => 'nomor HP',
@@ -155,6 +165,16 @@ class FormPengajuan extends Component
   public function kirim(): void
   {
     $kunci = 'pengajuan-layanan:' . request()->ip();
+    $kunciKode = 'layanan-kode:' . request()->ip();
+    $kode = ProfilDinas::kodeLayanan();
+
+    if ($kode && RateLimiter::tooManyAttempts($kunciKode, self::BATAS_KODE_SALAH)) {
+      $menit = (int) ceil(RateLimiter::availableIn($kunciKode) / 60);
+      $this->addError('kode', "Terlalu banyak percobaan kode yang salah. Coba lagi dalam {$menit} menit.");
+      $this->fokusGalat();
+
+      return;
+    }
 
     if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PER_JAM)) {
       $menit = (int) ceil(RateLimiter::availableIn($kunci) / 60);
@@ -171,8 +191,7 @@ class FormPengajuan extends Component
     try {
       $data = $this->validate();
     } catch (ValidationException $e) {
-      // Isian bergalat pertama bisa jauh di atas tombol kirim; fokus ke sana supaya langsung terlihat.
-      $this->js("setTimeout(() => document.querySelector('#ajukan [aria-invalid]')?.focus())");
+      $this->fokusGalat();
 
       throw $e;
     }
@@ -180,6 +199,15 @@ class FormPengajuan extends Component
     // Bot diberi tampilan yang sama dengan gagal validasi biasa, tanpa menyimpan apa pun.
     if (now()->getTimestamp() - $this->dimuat < self::DETIK_MINIMUM) {
       $this->addError('surat', 'Pengajuan tidak dapat diproses. Muat ulang halaman lalu coba lagi.');
+
+      return;
+    }
+
+    // Dicek paling akhir: tiap tebakan harus membawa isian dan surat yang sah, dan isian pemohon tidak hilang.
+    if ($kode && ! hash_equals($kode, $data['kode'])) {
+      RateLimiter::hit($kunciKode, 15 * 60);
+      $this->addError('kode', 'Kode layanan salah.');
+      $this->fokusGalat();
 
       return;
     }
@@ -205,6 +233,12 @@ class FormPengajuan extends Component
     $this->js("document.getElementById('ajukan')?.scrollIntoView({ block: 'start' })");
   }
 
+  /** Isian bergalat pertama bisa jauh di atas tombol kirim; fokus ke sana supaya langsung terlihat. */
+  private function fokusGalat(): void
+  {
+    $this->js("setTimeout(() => document.querySelector('#ajukan [aria-invalid]')?.focus())");
+  }
+
   /** Foto KTP atau pindaian surat dikompres ke WebP; PDF dan Word disimpan apa adanya. */
   private function simpanBerkas(TemporaryUploadedFile $berkas): string
   {
@@ -219,6 +253,9 @@ class FormPengajuan extends Component
 
   public function render(): View
   {
-    return view('livewire.layanan.form-pengajuan', ['jenis' => PengajuanLayanan::JENIS[$this->layanan]]);
+    return view('livewire.layanan.form-pengajuan', [
+      'jenis' => PengajuanLayanan::JENIS[$this->layanan],
+      'pakaiKode' => filled(ProfilDinas::kodeLayanan()),
+    ]);
   }
 }

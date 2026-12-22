@@ -52,9 +52,10 @@ class PemdiIndikator extends Model
       }
     });
 
-    // Lewat model satu per satu (bukan cascade basis data) supaya berkasnya ikut terhapus dari disk.
+    // Lewat model satu per satu (bukan cascade basis data) supaya berkasnya ikut terhapus dari disk, termasuk yang di
+    // tempat sampah: tanpa indikator, berkas itu tidak bisa dipulihkan lagi.
     static::deleting(function (PemdiIndikator $indikator) {
-      $indikator->berkas->each->delete();
+      $indikator->berkas()->withTrashed()->get()->each->forceDelete();
     });
   }
 }

@@ -10,13 +10,19 @@
 <div>
   <x-situs.judul-halaman
     judul="Pemerintahan Digital (PEMDI)"
-    keterangan="Aspek, indikator, dan bobot penilaian Indeks PEMDI. Setiap indikator memuat berkas pendukung yang dapat dilihat dan diunduh."
+    keterangan="Aspek, indikator, dan bobot penilaian Indeks PEMDI. Setiap indikator memuat berkas pendukung yang dapat dilihat dan diunduh, dan OPD mengunggah berkasnya langsung dari halaman indikator."
     :remah="[['label' => 'PEMDI']]"
   >
-    <a href="#indikator" class="mt-7 inline-flex items-center gap-2 rounded bg-white px-5 py-3 text-sm font-semibold text-biru-800 transition hover:bg-biru-50 active:translate-y-px">
-      <x-situs.ikon nama="panah-kanan" class="size-4 rotate-90" />
-      Lihat indikator penilaian
-    </a>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="#indikator" class="inline-flex items-center gap-2 rounded bg-white px-5 py-3 text-sm font-semibold text-biru-800 transition hover:bg-biru-50 active:translate-y-px">
+        <x-situs.ikon nama="panah-kanan" class="size-4 rotate-90" />
+        Lihat indikator penilaian
+      </a>
+      <a href="/pemdi/kelola" wire:navigate class="inline-flex items-center gap-2 rounded border border-white/40 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 active:translate-y-px">
+        <x-situs.ikon nama="pensil" class="size-4" />
+        Kelola berkas OPD
+      </a>
+    </div>
   </x-situs.judul-halaman>
 
   <div class="wadah py-12 lg:py-16">
@@ -76,7 +82,7 @@
       <x-situs.judul-bagian
         id="judul-indikator"
         judul="Aspek dan Indikator Penilaian"
-        keterangan="Pilih indikator untuk membuka berkas pendukungnya."
+        keterangan="Pilih indikator untuk melihat berkas pendukungnya atau mengunggah berkas OPD Anda."
       />
 
       @if ($aspek->isNotEmpty())

@@ -2,11 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Opd;
 use App\Models\ProfilDinas;
 use App\Support\Telegram;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TextInput\Actions\CopyAction;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -15,6 +17,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
@@ -31,7 +34,7 @@ class Pengaturan extends Page
     protected static ?string $navigationLabel = 'Pengaturan Situs';
 
     /** Urutan kunci di dalam kolom `konten` milik baris `pengaturan`. */
-    private const KUNCI = ['telp', 'email', 'alamat', 'fb', 'ig', 'tt', 'yt', 'telegram_aktif', 'telegram_token', 'telegram_chat_id'];
+    private const KUNCI = ['telp', 'email', 'alamat', 'fb', 'ig', 'tt', 'yt', 'telegram_aktif', 'telegram_token', 'telegram_chat_id', 'kode_layanan'];
 
     public ?array $data = [];
 
@@ -72,6 +75,29 @@ class Pengaturan extends Page
                         TextInput::make('ig')->label('Instagram')->placeholder('https://instagram.com/namaakun')->url()->prefixIcon(Heroicon::OutlinedLink),
                         TextInput::make('tt')->label('TikTok')->placeholder('https://tiktok.com/@namaakun')->url()->prefixIcon(Heroicon::OutlinedLink),
                         TextInput::make('yt')->label('YouTube')->placeholder('https://youtube.com/@namakanal')->url()->prefixIcon(Heroicon::OutlinedLink),
+                    ]),
+                    Tab::make('Formulir Layanan')->columns(2)->schema([
+                        Text::make('Kode ini diminta di formulir subdomain, email dinas, dan TTE. Bagikan kepada OPD; kosongkan bila formulir boleh dikirim tanpa kode.')->columnSpanFull(),
+                        TextInput::make('kode_layanan')
+                            ->label('Kode layanan')
+                            ->helperText(Opd::PANJANG_KODE . ' huruf atau angka; huruf besar dan kecil dibedakan.')
+                            ->regex(Opd::POLA_KODE)
+                            ->validationMessages(['regex' => 'Kode harus ' . Opd::PANJANG_KODE . ' huruf atau angka.'])
+                            ->maxLength(Opd::PANJANG_KODE)
+                            ->extraInputAttributes(['autocomplete' => 'off', 'spellcheck' => 'false'])
+                            ->suffixActions([
+                                CopyAction::make()
+                                    ->label('Salin')
+                                    ->icon(Heroicon::OutlinedClipboardDocument)
+                                    ->button()
+                                    ->copyMessage('Kode disalin')
+                                    ->copyMessageDuration(1500),
+                                Action::make('buatKodeLayanan')
+                                    ->label('Generate kode')
+                                    ->icon(Heroicon::OutlinedArrowPath)
+                                    ->button()
+                                    ->action(fn (Set $set) => $set('kode_layanan', Opd::kodeBaru())),
+                            ]),
                     ]),
                     Tab::make('Notifikasi Telegram')->columns(2)->schema([
                         Text::make('Setiap pengajuan layanan baru diberitahukan ke chat, grup, atau channel Telegram ini. Buat bot lewat @BotFather, lalu tambahkan bot itu sebagai admin channel (atau anggota grup) yang boleh mengirim pesan.')->columnSpanFull(),

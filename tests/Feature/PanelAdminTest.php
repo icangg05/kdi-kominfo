@@ -37,6 +37,8 @@ class PanelAdminTest extends TestCase
       'buat indikator pemdi' => ['/admin/pemdi/indikator/create'],
       'ubah indikator pemdi' => ['/admin/pemdi/indikator/1/edit'],
       'aspek pemdi' => ['/admin/pemdi/aspek'],
+      'opd' => ['/admin/pemdi/opd'],
+      'riwayat opd' => ['/admin/pemdi/riwayat'],
       'pegawai' => ['/admin/pegawais'],
       'buat pegawai' => ['/admin/pegawais/create'],
       'jabatan' => ['/admin/jabatans'],

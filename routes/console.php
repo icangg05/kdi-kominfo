@@ -2,6 +2,7 @@
 
 use App\Models\Berita;
 use App\Models\KategoriBerita;
+use App\Models\PemdiBerkas;
 use App\Support\SinkronBerita;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -30,6 +31,9 @@ Artisan::command('berita:sinkron {--reset : Hapus semua berita & kategori lalu t
 // berikutnya bisa ditampilkan di admin tanpa membaca daftar jadwal ini — routes/console.php
 // hanya dimuat di konteks CLI, tidak saat request web.
 Schedule::command('berita:sinkron')->cron(SinkronBerita::cron())->when(fn () => SinkronBerita::atur()['aktif']);
+
+// Berkas PEMDI yang sudah melewati masa tempat sampah dibuang permanen (PemdiBerkas::prunable).
+Schedule::command('model:prune', ['--model' => [PemdiBerkas::class]])->daily();
 
 // Sisa unggahan sementara Livewire (livewire-tmp) disapu tiap 30 menit. Hanya yang berumur lebih
 // dari 30 menit: unggahan yang lebih baru mungkin masih menunggu form admin disimpan.

@@ -10,6 +10,10 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
@@ -20,12 +24,17 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 
 /**
- * Berkas pendukung satu indikator PEMDI. Banyak berkas bisa diunggah sekaligus dan formatnya bebas; judul awalnya
- * nama berkas asli (tanpa ekstensi), bisa diubah sesudahnya. Gambar JPEG/PNG/WebP dikompres jadi WebP.
+ * Berkas pendukung satu indikator PEMDI, kiriman OPD dari situs publik (Pemdi\FormUnggah) dan unggahan admin. Di sini
+ * banyak berkas bisa diunggah sekaligus dan formatnya bebas; judul awalnya nama berkas asli (tanpa ekstensi), bisa
+ * diubah sesudahnya. Gambar JPEG/PNG/WebP dikompres jadi WebP. Berkas yang dihapus (oleh admin atau OPD) tampil lewat
+ * filter tempat sampah dan bisa dipulihkan atau dibuang permanen.
  */
 class BerkasRelationManager extends RelationManager
 {
@@ -95,7 +104,8 @@ class BerkasRelationManager extends RelationManager
                 TextColumn::make('no')->label('No')->rowIndex(),
                 ImageColumn::make('pratinjau')
                     ->label('')
-                    ->state(fn (PemdiBerkas $record): ?string => $record->jenis === 'gambar' ? url($record->urlLihat()) : null)
+                    // Alamat berkas di tempat sampah sudah 404, jadi pratinjaunya jatuh ke ikon.
+                    ->state(fn (PemdiBerkas $record): ?string => $record->jenis === 'gambar' && ! $record->trashed() ? url($record->urlLihat()) : null)
                     ->defaultImageUrl(fn (PemdiBerkas $record): string => self::ikonBerkas($record))
                     ->imageSize(40)
                     ->square(),
@@ -106,11 +116,18 @@ class BerkasRelationManager extends RelationManager
                 TextColumn::make('jenis')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => PemdiBerkas::JENIS[$state]['label'] ?? $state),
+                TextColumn::make('opd.nama')
+                    ->label('Pengirim')
+                    ->placeholder('Admin')
+                    ->wrap(),
                 TextColumn::make('created_at')->label('Diunggah')->date('d M Y')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('jenis')->options(array_map(fn (array $j): string => $j['label'], PemdiBerkas::JENIS)),
+                SelectFilter::make('opd_id')->label('OPD')->relationship('opd', 'nama')->searchable()->preload(),
+                TrashedFilter::make()->label('Tempat sampah'),
             ])
+            ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes([SoftDeletingScope::class]))
             ->defaultSort('created_at', 'desc')
             ->headerActions([
                 Action::make('unggah')
@@ -143,13 +160,18 @@ class BerkasRelationManager extends RelationManager
                     ->label(fn (PemdiBerkas $record): string => $record->bisaDilihat() ? 'Lihat' : 'Unduh')
                     ->icon(fn (PemdiBerkas $record): Heroicon => $record->bisaDilihat() ? Heroicon::OutlinedEye : Heroicon::OutlinedArrowDownTray)
                     ->color('gray')
-                    ->url(fn (PemdiBerkas $record): string => $record->urlLihat() ?? $record->urlUnduh(), shouldOpenInNewTab: true),
-                EditAction::make(),
+                    ->url(fn (PemdiBerkas $record): string => $record->urlLihat() ?? $record->urlUnduh(), shouldOpenInNewTab: true)
+                    ->hidden(fn (PemdiBerkas $record): bool => $record->trashed()),
+                EditAction::make()->hidden(fn (PemdiBerkas $record): bool => $record->trashed()),
                 DeleteAction::make(),
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
                 ]),
             ]);
     }

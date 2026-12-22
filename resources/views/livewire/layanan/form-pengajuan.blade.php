@@ -1,3 +1,4 @@
+@use('App\Models\Opd')
 @use('App\Models\PengajuanLayanan')
 @use('App\Support\Situs')
 @php
@@ -95,6 +96,19 @@
             @endif
 
             <p class="text-xs text-teks-lembut">Isian bertanda <span class="text-darurat dark:text-[#ff8a80]">*</span> wajib diisi.</p>
+
+            @if ($pakaiKode)
+              <x-situs.isian
+                model="kode"
+                label="Kode layanan"
+                placeholder="{{ Opd::PANJANG_KODE }} karakter"
+                autocomplete="off"
+                autocapitalize="none"
+                bantuan="Kode layanan diberikan oleh Diskominfo Kota Kendari kepada OPD. Belum punya atau lupa kodenya? Hubungi Diskominfo."
+                :digit="Opd::PANJANG_KODE"
+                class="[&_input]:max-w-40 [&_input]:font-mono [&_input]:tracking-widest"
+              />
+            @endif
 
             @if ($domain)
               <x-situs.isian model="instansi" label="Nama instansi/OPD" placeholder="Mis. Dinas Kesehatan Kota Kendari" autocomplete="organization" autocapitalize="words" />

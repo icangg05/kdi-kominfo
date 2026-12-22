@@ -113,17 +113,57 @@ Semua lewat `/admin`:
 - **Layanan** — Pengajuan Layanan (lihat di bawah)
 - **Konten** — Berita, Kategori Berita, Galeri, Dokumen, Kategori Dokumen
 - **PEMDI** — Indikator PEMDI (nama, nomor, bobot, keterangan, dan unggah berkas
-  pendukung di halaman ubahnya) serta Aspek PEMDI. Tujuh aspek dan dua puluh
-  indikator awal diisi migrasi `create_pemdi_tables`. Berkas formatnya bebas,
+  pendukung di halaman ubahnya), Aspek PEMDI, serta OPD (lihat di bawah). Tujuh
+  aspek dan dua puluh indikator awal diisi migrasi `create_pemdi_tables`. Berkas
   disimpan di disk privat (`storage/app/private/pemdi`) dan hanya keluar lewat
   `/pemdi/{indikator}/berkas/{id}` (unduhan) atau `/lihat` (gambar, PDF, video);
   gambar JPG/PNG/WebP dikompres jadi WebP.
 - **Profil Dinas** — Isi Halaman (sambutan, sejarah, visi, misi, tugas, fungsi,
   struktur organisasi, foto kantor), Profil Pimpinan, Pegawai, Jabatan
 - **Pengaturan** — nomor telepon, email, dan tautan media sosial yang tampil
-  di bilah atas dan footer situs publik; notifikasi Telegram untuk pengajuan layanan
-  baru (lihat di bawah). Tautan Survei Kepuasan Masyarakat tertulis di kode
+  di bilah atas dan footer situs publik; kode formulir layanan dan notifikasi Telegram
+  untuk pengajuan layanan baru (lihat di bawah). Tautan Survei Kepuasan Masyarakat tertulis di kode
   (`Konten::SURVEI`), bukan di Pengaturan.
+
+### Unggah berkas PEMDI oleh OPD
+
+OPD mengunggah sendiri dari situs publik: buka indikator di `/pemdi`, tab
+**Form Unggah** (`/pemdi/{indikator}?tab=form`), pilih OPD, ketik kode 6 karakter,
+pilih berkas. Berkas langsung tampil di tab **Data** dengan nama OPD-nya, tanpa
+verifikasi; yang keliru dikelola OPD sendiri di `/pemdi/kelola` (lihat di bawah).
+
+- Daftar OPD awal diisi migrasi `create_opd_table`, dengan kode yang diacak saat
+  migrasi berjalan: kodenya tidak ada di repositori dan berbeda di tiap server.
+  Lihat dan kelola di PEMDI › OPD (tabel `opd`), bagikan ke tiap OPD (tombol **Export
+  PDF** mengunduh semua OPD beserta kodenya; simpan berkasnya sebagai rahasia), ganti bila
+  bocor. Kode OPD baru terisi acak dan tombol **Generate kode** membuat yang lain, selalu
+  berbeda dari OPD lain; OPD yang sudah punya berkas tidak bisa dihapus.
+- Kode terdiri dari huruf besar, huruf kecil, dan angka (`Opd::HURUF_KODE`, tanpa
+  karakter yang mudah tertukar), dan besar-kecil huruf dibedakan. Situs tidak punya
+  akun OPD, jadi kode ini satu-satunya bukti pengirim dan tidak pernah tampil di
+  halaman publik. Tebakan ditahan rate limit per IP: di formulir unggah 5 kode salah
+  per 15 menit (`AksesOpd::BATAS_SALAH`), di halaman kelola 3 kode salah berarti
+  menunggu 1 menit penuh sejak kesalahan terakhir (`AksesOpd::BATAS_SALAH_KELOLA`),
+  dengan hitung mundur di formulir yang tetap tampil saat halaman dimuat ulang.
+- Formulir menerima ekstensi yang terdaftar di `PemdiBerkas::JENIS` saja, maksimal
+  10 berkas sekali kirim dan 100 MB per berkas; admin tetap bebas format.
+- Rate limit per IP butuh IP asli pengunjung: proxy paling depan (nginx di server)
+  harus meneruskan `X-Forwarded-For`, dan `trustProxies` di `bootstrap/app.php`
+  jangan dikembalikan ke `'*'` atau `PRIVATE_SUBNETS`.
+
+OPD mengelola berkasnya sendiri di **`/pemdi/kelola`**, tanpa akun: pilih OPD, ketik
+kode, lalu ubah judul, ganti berkas, atau hapus. Yang tampil hanya berkas OPD itu, dan
+pemiliknya dicek ulang di server pada setiap aksi. Karena kode yang bocor kini bisa
+dipakai menghapus:
+
+- Akses disimpan di sesi dan berakhir sesudah 30 menit tidak aktif, saat menekan
+  **Keluar**, atau begitu admin mengganti kode OPD itu (`AksesOpd`).
+- Hapus dan ganti berkas lewat tempat sampah: berkas hilang dari situs dan alamatnya
+  404, tetapi tetap di disk selama 30 hari (`PemdiBerkas::HARI_SAMPAH`), lalu dibuang
+  permanen oleh `model:prune` di jadwal harian. Hapus oleh admin juga begitu; filter
+  **Tempat sampah** di halaman ubah indikator bisa memulihkan atau membuang permanen.
+- Setiap ubah judul, ganti, dan hapus tercatat di menu PEMDI › Riwayat OPD beserta
+  waktu dan IP-nya, dan berkas yang terhapus bisa dipulihkan dari sana.
 
 ### Pengajuan layanan daring
 
@@ -152,6 +192,15 @@ Surat dan KTP disimpan di disk privat `local` (`storage/app/private/pengajuan`),
 `/admin/pengajuan-layanan/{id}/surat` (atau `/ktp`). Kiriman dibatasi 5 per IP per jam, dan
 kiriman yang lebih cepat dari 3 detik sejak formulir dimuat dianggap bot (bukan isian perangkap tersembunyi, yang ikut terisi autofill peramban). Foto KTP dan pindaian surat dikompres ke WebP. Petunjuk isi surat per layanan diatur di
 `PengajuanLayanan::JENIS`.
+
+#### Kode layanan
+
+Bila **Kode layanan** diisi di Pengaturan Situs › Formulir Layanan, pemohon harus
+mengetiknya di awal formulir (satu kode untuk ketiga layanan, 6 karakter, besar-kecil
+huruf dibedakan). Migrasi `add_kode_layanan_to_pengaturan` mengisinya acak, jadi
+kodenya berbeda di tiap server; tombol **Salin** menyalinnya, **Generate kode** membuat
+yang baru, dan mengosongkannya membuka formulir tanpa kode. Kode salah dibatasi 5 kali per IP per
+15 menit (`FormPengajuan::BATAS_KODE_SALAH`).
 
 #### Notifikasi Telegram
 

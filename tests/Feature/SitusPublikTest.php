@@ -52,6 +52,7 @@ class SitusPublikTest extends TestCase
       'cek pengajuan' => ['/layanan/cek-pengajuan'],
       'pemdi' => ['/pemdi'],
       'indikator pemdi' => ['/pemdi/tingkat-kematangan-tata-kelola-data'],
+      'kelola berkas opd' => ['/pemdi/kelola'],
     ];
   }
 
@@ -359,6 +360,35 @@ class SitusPublikTest extends TestCase
     $this->assertSame('rencana-strategis-2025-2029', $kembar->slug);
     $kembar->update(['deskripsi' => 'baru']);
     $this->assertSame('rencana-strategis-2025-2029', $kembar->fresh()->slug);
+  }
+
+  public function test_ip_pengunjung_tidak_bisa_dipalsukan_lewat_x_forwarded_for(): void
+  {
+    // Seperti yang tiba dari nginx -> Caddy: nilai isian pengirim, IP asli yang ditambahkan nginx, gateway Docker.
+    $this->withServerVariables(['REMOTE_ADDR' => '172.19.0.7'])
+      ->withHeader('X-Forwarded-For', '8.8.8.8, 1.1.1.1, 172.19.0.1')
+      ->get('/pemdi')
+      ->assertOk();
+
+    $this->assertSame(['1.1.1.1'], Visitor::pluck('ip')->all());
+
+    // Klien beralamat IPv6 publik seperti 6to4 bukan proxy, jadi tidak ikut dilewati (GHSA-xg2q-4rrq-657q).
+    Visitor::query()->delete();
+    $this->withServerVariables(['REMOTE_ADDR' => '172.19.0.7'])
+      ->withHeader('X-Forwarded-For', '8.8.8.8, 2002:c000:204::1, 172.19.0.1')
+      ->get('/pemdi')
+      ->assertOk();
+
+    $this->assertSame(['2002:c000:204::1'], Visitor::pluck('ip')->all());
+
+    // Permintaan yang tidak datang dari proxy sendiri: headernya diabaikan.
+    Visitor::query()->delete();
+    $this->withServerVariables(['REMOTE_ADDR' => '9.9.9.9'])
+      ->withHeader('X-Forwarded-For', '8.8.8.8')
+      ->get('/pemdi')
+      ->assertOk();
+
+    $this->assertSame(['9.9.9.9'], Visitor::pluck('ip')->all());
   }
 
   public function test_pengunjung_dihitung_dari_halaman_situs_saja(): void

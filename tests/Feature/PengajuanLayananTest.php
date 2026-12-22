@@ -2,15 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Pengaturan;
 use App\Filament\Resources\PengajuanLayanans\Pages\ListPengajuanLayanans;
 use App\Filament\Resources\PengajuanLayanans\Pages\ViewPengajuanLayanan;
 use App\Livewire\Layanan\CekPengajuan;
 use App\Livewire\Layanan\FormPengajuan;
+use App\Models\Opd;
 use App\Models\PengajuanLayanan;
 use App\Models\ProfilDinas;
 use App\Models\User;
 use App\Support\Situs;
 use App\Support\Telegram;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -31,6 +34,7 @@ class PengajuanLayananTest extends TestCase
     Storage::fake('local');
     Storage::fake('public');
     RateLimiter::clear('pengajuan-layanan:127.0.0.1');
+    RateLimiter::clear('layanan-kode:127.0.0.1');
   }
 
   /** Aturan `mimes` menebak jenis dari isi berkas, jadi berkas palsu harus berawalan tanda tangan PDF. */
@@ -301,6 +305,120 @@ class PengajuanLayananTest extends TestCase
 
     $this->assertStringEndsWith('.pdf', $pengajuan->surat);
     $this->assertStringStartsWith('%PDF-1.4', Storage::disk('local')->get($pengajuan->surat));
+  }
+
+  private function aturKode(?string $kode): void
+  {
+    ProfilDinas::updateOrCreate(['jenis' => 'pengaturan'], ['konten' => [['id' => 'kode_layanan', 'value' => $kode]]]);
+  }
+
+  #[\PHPUnit\Framework\Attributes\DataProvider('layananDaring')]
+  public function test_kode_layanan_diminta_bila_diatur_admin(string $layanan): void
+  {
+    $this->aturKode('aB3kQz');
+
+    Livewire::test(FormPengajuan::class, ['layanan' => $layanan])->assertSee('Kode layanan')->assertSee('diberikan oleh Diskominfo');
+
+    // Kosong, salah bentuk, salah isi, dan beda kapital semuanya ditolak, dan pengajuan tidak tersimpan.
+    foreach (['', 'aB3', 'zzzzzz', 'AB3KQZ'] as $salah) {
+      $this->formulirLengkap($layanan)->set('kode', $salah)->call('kirim')->assertHasErrors('kode');
+    }
+
+    $this->assertSame(0, PengajuanLayanan::count());
+
+    $this->formulirLengkap($layanan)->set('kode', 'aB3kQz')->call('kirim')->assertHasNoErrors();
+    $this->assertSame(1, PengajuanLayanan::count());
+  }
+
+  public function test_tanpa_kode_di_pengaturan_formulir_tidak_memintanya(): void
+  {
+    foreach ([null, ''] as $kosong) {
+      $this->aturKode($kosong);
+
+      Livewire::test(FormPengajuan::class, ['layanan' => 'email-dinas'])->assertDontSee('Kode layanan');
+    }
+
+    $this->formulirLengkap('email-dinas')->call('kirim')->assertHasNoErrors();
+    $this->assertSame(1, PengajuanLayanan::count());
+  }
+
+  public function test_kode_layanan_salah_dibatasi_dan_isian_tidak_hilang(): void
+  {
+    $this->aturKode('aB3kQz');
+
+    for ($i = 0; $i < FormPengajuan::BATAS_KODE_SALAH; $i++) {
+      $form = $this->formulirLengkap('email-dinas')->set('kode', 'zzzzzz')->call('kirim')->assertHasErrors('kode');
+    }
+
+    $form->assertSet('nama_pemohon', 'Budi Santoso');
+
+    // Sesudah batas, kode yang benar pun ditahan; salah kode tidak memakan jatah pengajuan yang sah.
+    $this->formulirLengkap('email-dinas')->set('kode', 'aB3kQz')->call('kirim')->assertSee('Terlalu banyak percobaan');
+    $this->assertSame(0, PengajuanLayanan::count());
+    $this->assertSame(0, RateLimiter::attempts('pengajuan-layanan:127.0.0.1'));
+  }
+
+  public function test_kode_layanan_tidak_terkirim_ke_peramban(): void
+  {
+    $this->aturKode('Qw7ZkR');
+
+    $this->get('/layanan/email-dinas')->assertOk()->assertSee('Kode layanan')->assertDontSee('Qw7ZkR');
+    $this->get('/layanan/cek-pengajuan')->assertOk()->assertDontSee('Qw7ZkR');
+    $this->get('/')->assertOk()->assertDontSee('Qw7ZkR');
+  }
+
+  public function test_admin_mengatur_kode_layanan_di_pengaturan_situs(): void
+  {
+    $this->seed();
+    $this->actingAs(User::first());
+
+    Livewire::test(Pengaturan::class)->set('data.kode_layanan', 'Xy7QmP')->call('save')->assertHasNoErrors();
+    $this->assertSame('Xy7QmP', ProfilDinas::kodeLayanan());
+    Livewire::test(Pengaturan::class)->assertSet('data.kode_layanan', 'Xy7QmP');
+    $this->assertSame('0822-4618-8268', ProfilDinas::pengaturan()['telp']);
+
+    foreach (['12-456', '12345', 'abcdefg'] as $salah) {
+      Livewire::test(Pengaturan::class)->set('data.kode_layanan', $salah)->call('save')->assertHasErrors('data.kode_layanan');
+    }
+
+    $this->assertSame('Xy7QmP', ProfilDinas::kodeLayanan());
+
+    Livewire::test(Pengaturan::class)->assertActionExists(TestAction::make('copy')->schemaComponent('kode_layanan', schema: 'form'));
+
+    // Tombol Generate mengisi kode baru, dan baru berlaku sesudah disimpan.
+    $halaman = Livewire::test(Pengaturan::class)
+      ->callAction(TestAction::make('buatKodeLayanan')->schemaComponent('kode_layanan', schema: 'form'));
+    $baru = $halaman->get('data.kode_layanan');
+    $this->assertMatchesRegularExpression('/^[' . Opd::HURUF_KODE . ']{6}$/', $baru);
+    $this->assertSame('Xy7QmP', ProfilDinas::kodeLayanan());
+    $halaman->call('save')->assertHasNoErrors();
+    $this->assertSame($baru, ProfilDinas::kodeLayanan());
+
+    // Dikosongkan: formulir kembali tanpa kode.
+    Livewire::test(Pengaturan::class)->set('data.kode_layanan', '')->call('save')->assertHasNoErrors();
+    $this->assertNull(ProfilDinas::kodeLayanan());
+  }
+
+  public function test_migrasi_mengisi_kode_layanan_acak_tanpa_mengganti_yang_sudah_ada(): void
+  {
+    $migrasi = require database_path('migrations/2026_11_07_000000_add_kode_layanan_to_pengaturan.php');
+
+    // Tanpa baris pengaturan (instalasi baru): tidak berbuat apa-apa.
+    $migrasi->up();
+    $this->assertNull(ProfilDinas::kodeLayanan());
+
+    ProfilDinas::create(['jenis' => 'pengaturan', 'konten' => [['id' => 'telp', 'value' => '0822']]]);
+    $migrasi->up();
+    $kode = ProfilDinas::kodeLayanan();
+    $this->assertMatchesRegularExpression('/^[' . Opd::HURUF_KODE . ']{6}$/', $kode);
+    $this->assertSame('0822', ProfilDinas::pengaturan()['telp']);
+
+    $migrasi->up();
+    $this->assertSame($kode, ProfilDinas::kodeLayanan());
+
+    $migrasi->down();
+    $this->assertNull(ProfilDinas::kodeLayanan());
+    $this->assertSame('0822', ProfilDinas::pengaturan()['telp']);
   }
 
   public function test_pengajuan_dibatasi_per_jaringan(): void
